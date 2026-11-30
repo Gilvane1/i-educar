@@ -10,7 +10,19 @@ use Illuminate\Support\Facades\Route;
 
 Auth::routes(['register' => false]);
 
-Route::get('/', [WebController::class, 'home']);
+// Educora: a página inicial leva quem não está logado à entrada única.
+Route::get('/', fn () => auth()->check() ? app(WebController::class)->home() : redirect()->route('educora.portal'));
+
+// Educora: entrada única — entrar -> perfil (Professor(a)/Colaborador(a)) -> lista de escolas -> ABRIR
+Route::group(['prefix' => 'entrar', 'as' => 'educora.portal'], function () {
+    $c = \App\Http\Controllers\Educora\PortalController::class;
+    Route::get('/', [$c, 'form'])->name('');
+    Route::post('/', [$c, 'authenticate'])->name('.authenticate');
+    Route::get('perfil', [$c, 'profile'])->name('.profile');
+    Route::get('escolas/{perfil}', [$c, 'schools'])->where('perfil', 'professor|colaborador')->name('.schools');
+    Route::post('abrir', [$c, 'open'])->name('.open');
+    Route::get('sair', [$c, 'leave'])->name('.leave');
+});
 
 Route::view('/docs-api', 'docs/api/index');
 

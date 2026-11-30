@@ -60,7 +60,7 @@
     <link rel="stylesheet" type="text/css" href='{{ Asset::get('/intranet/scripts/jquery/jquery-ui.min-1.9.2/css/custom/jquery-ui-1.9.2.custom.min.css') }}'>
     <link rel="stylesheet" type="text/css" href='{{ Asset::get('/intranet/scripts/jquery-maxlength/jquery.maxlength.css') }}'>
     <link rel="stylesheet" type="text/css" href="{{ Asset::get("/intranet/scripts/summernote/summernote-lite.css") }}">
-    <link rel="stylesheet" type="text/css" href="{{ Asset::get('/intranet/styles/tema-educora.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ Asset::get('/intranet/styles/tema-educora.css') . '&t=' . @filemtime(base_path('ieducar/intranet/styles/tema-educora.css')) }}">
 
     @stack('styles')
 
@@ -104,6 +104,30 @@
                 <div class="ieducar-header-logo">
                     <h1><a href="{{ Asset::get('/') }}"><img class="educora-logo-topo" src="{{ url('intranet/imagens/educora-logo-clara.png') }}" alt="Educora"></a></h1>
                 </div>
+                @php($eduCtx = \App\Educora\HeaderContext::for(auth()->user()))
+                <div class="educora-contexto" role="group" aria-label="Local e data do acesso">
+                    @if($eduCtx['escola'])
+                        <span class="educora-chip" title="Escola do acesso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 9h20zM4 10h16v10H4z" fill="#FFC94D"/><path d="M2 9l10-6 10 6z" fill="#F0384F"/><rect x="10" y="14" width="4" height="6" fill="#3D8BFD"/></svg>
+                            <span class="educora-chip-txt"><small>Escola</small>{{ $eduCtx['escola'] }}</span></span>
+                    @endif
+                    @if($eduCtx['municipio'])
+                        <span class="educora-chip" title="{{ $eduCtx['rede'] }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#FF5C8A"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>
+                            <span class="educora-chip-txt"><small>Município / UF</small>{{ $eduCtx['municipio'] }}</span></span>
+                    @endif
+                    <span class="educora-chip educora-relogio-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1BB3A4"/><path d="M12 6.5V12l3.6 2.2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+                        <span class="educora-chip-txt"><small id="educora-data">{{ now()->locale('pt_BR')->isoFormat('dddd, DD/MM/YYYY') }}</small><time id="educora-relogio" datetime="{{ now()->toIso8601String() }}">{{ now()->format('H:i:s') }}</time></span></span>
+                </div>
+                <script>
+                    (function () {
+                        var d = document.getElementById('educora-data'), r = document.getElementById('educora-relogio');
+                        if (!d || !r) return;
+                        var tz = 'America/Sao_Paulo';
+                        var fd = new Intl.DateTimeFormat('pt-BR', {timeZone: tz, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'});
+                        var fh = new Intl.DateTimeFormat('pt-BR', {timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit'});
+                        function tick() { var n = new Date(); d.textContent = fd.format(n); r.textContent = fh.format(n); r.setAttribute('datetime', n.toISOString()); }
+                        tick(); setInterval(tick, 1000);
+                    })();
+                </script>
                 <div class="ieducar-header-links">
                     <div class="dropdown">
                         <div class="dropbtn">{{ $loggedUser->name }}</div>

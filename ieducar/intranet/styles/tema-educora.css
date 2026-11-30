@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    TEMA EDUCORA - parte manual (logo no topo e tela de login)
    ===================================================================== */
 :root {
@@ -151,6 +151,114 @@ body.educora-login .footer-social:empty { display: none; }
   body.educora-login .footer-social { width: auto !important; }
 }
 
+
+/* =====================================================================
+   Menu lateral: ícones vivos (quadradinho em degradê por seção) com efeitos
+   ===================================================================== */
+ul.ieducar-sidebar-menu > li > a {
+  display: flex !important; align-items: center; gap: 12px;
+  border-radius: 10px !important; margin: 2px 8px !important; padding: 9px 12px !important;
+  position: relative; transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+ul.ieducar-sidebar-menu > li > a > i.fa {
+  --c1: #1BB3A4; --c2: #0E8074;
+  width: 36px; height: 36px; min-width: 36px; border-radius: 10px;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  font-size: 17px !important; color: #fff !important;
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  box-shadow: 0 3px 8px -2px var(--c2);
+  transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease;
+}
+/* cor de cada seção */
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-map       { --c1: #2EC4B6; --c2: #0E8074; }
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-user      { --c1: #4F9DF7; --c2: #1E5BD8; }
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-leanpub   { --c1: #FFB347; --c2: #F07B1A; }
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-users     { --c1: #A67CF5; --c2: #6B3FD6; }
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-bar-chart { --c1: #FF7FA8; --c2: #E0336F; }
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-gear,
+ul.ieducar-sidebar-menu > li > a > i.fa.fa-cog       { --c1: #3E7C89; --c2: #053D49; }
+
+ul.ieducar-sidebar-menu > li > a:hover,
+ul.ieducar-sidebar-menu > li > a:focus-visible {
+  background: #fff !important; transform: translateX(3px);
+  box-shadow: 0 4px 14px -6px rgba(5,61,73,.35);
+}
+ul.ieducar-sidebar-menu > li > a:hover > i.fa,
+ul.ieducar-sidebar-menu > li > a:focus-visible > i.fa {
+  transform: scale(1.12) rotate(-6deg);
+  box-shadow: 0 6px 16px -3px var(--c2);
+}
+ul.ieducar-sidebar-menu > li > a:focus-visible { outline: 2px solid #0E8074 !important; outline-offset: 2px; }
+/* item aberto: fundo claro, texto forte e barra de destaque à esquerda */
+ul.ieducar-sidebar-menu > li > a.ieducar-sidebar-menu-active {
+  background: #fff !important; font-weight: 700;
+  box-shadow: 0 4px 14px -6px rgba(5,61,73,.35);
+}
+ul.ieducar-sidebar-menu > li > a.ieducar-sidebar-menu-active::before {
+  content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 4px;
+  border-radius: 0 4px 4px 0; background: linear-gradient(#1BB3A4, #0E8074);
+}
+ul.ieducar-sidebar-menu > li > a.ieducar-sidebar-menu-active > i.fa {
+  animation: educora-pulsar 2.4s ease-in-out infinite;
+}
+@keyframes educora-pulsar {
+  0%, 100% { box-shadow: 0 3px 8px -2px var(--c2); }
+  50%      { box-shadow: 0 0 0 5px rgba(27,179,164,.18), 0 3px 10px -2px var(--c2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ul.ieducar-sidebar-menu > li > a,
+  ul.ieducar-sidebar-menu > li > a > i.fa { transition: none !important; animation: none !important; transform: none !important; }
+}
+
+/* Ícones coloridos próprios (desenho Educora): quadradinho claro que destaca as cores */
+ul.ieducar-sidebar-menu > li > a > .edu-ico {
+  --c2: #0E8074;
+  width: 38px; height: 38px; min-width: 38px; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #ffffff, #E7F4F2);
+  border: 1px solid #D3ECE8;
+  box-shadow: 0 3px 8px -3px rgba(5,61,73,.35);
+  transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease;
+}
+ul.ieducar-sidebar-menu > li > a > .edu-ico svg { width: 27px; height: 27px; display: block; }
+ul.ieducar-sidebar-menu .edu-ico-mapa    { --c2: #2EC4B6; }
+ul.ieducar-sidebar-menu .edu-ico-pessoas { --c2: #3D8BFD; }
+ul.ieducar-sidebar-menu .edu-ico-escola  { --c2: #F07B1A; }
+ul.ieducar-sidebar-menu .edu-ico-equipe  { --c2: #8B5CF6; }
+ul.ieducar-sidebar-menu .edu-ico-censo   { --c2: #FF5C8A; }
+ul.ieducar-sidebar-menu .edu-ico-config  { --c2: #8B5CF6; }
+ul.ieducar-sidebar-menu > li > a:hover > .edu-ico,
+ul.ieducar-sidebar-menu > li > a:focus-visible > .edu-ico {
+  transform: scale(1.14) rotate(-6deg);
+  box-shadow: 0 7px 16px -4px var(--c2);
+  border-color: var(--c2);
+}
+ul.ieducar-sidebar-menu > li > a.ieducar-sidebar-menu-active > .edu-ico {
+  border-color: var(--c2); animation: educora-pulsar 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  ul.ieducar-sidebar-menu > li > a > .edu-ico { transition: none !important; animation: none !important; transform: none !important; }
+}
+
+/* Barra superior: escola, município/UF e relógio */
+.ieducar-header { display: flex !important; align-items: center; gap: 16px; }
+.educora-contexto { display: flex; align-items: center; gap: 10px; margin-left: auto; margin-right: 18px; flex-wrap: nowrap; min-width: 0; }
+.educora-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 12px; padding: 5px 12px 5px 8px; color: #fff; line-height: 1.15;
+  transition: background .2s ease, transform .2s ease;
+}
+.educora-chip:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+.educora-chip svg { width: 22px; height: 22px; flex: none; }
+.educora-chip-txt { display: flex; flex-direction: column; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.educora-chip-txt small { font-size: 10.5px; font-weight: 500; color: #BFEFEA; text-transform: uppercase; letter-spacing: .05em; }
+.educora-relogio-chip time { font-variant-numeric: tabular-nums; font-size: 15px; }
+.educora-relogio-chip small { text-transform: none; letter-spacing: 0; }
+@media (max-width: 1100px) { .educora-chip-txt { max-width: 170px; } }
+@media (max-width: 860px) { .educora-contexto .educora-chip:not(.educora-relogio-chip) { display: none; } }
+@media (max-width: 520px) { .educora-contexto { display: none; } }
+@media (prefers-reduced-motion: reduce) { .educora-chip { transition: none; } }
 /* =====================================================================
    TEMA EDUCORA - gerado automaticamente a partir dos CSS originais.
    Não edite as regras geradas: rode de novo o gerador.

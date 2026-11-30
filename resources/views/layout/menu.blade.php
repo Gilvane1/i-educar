@@ -6,7 +6,7 @@
 @foreach($menu as $item)
     @if($item->hasLinkInSubmenu())
         <li>
-            <a class="@if($root === $item->getKey()) {{ 'ieducar-sidebar-menu-active' }} @endif" href="{{ $item->link }}"> <i class="fa {{$item->icon}}"></i> <span>{{$item->title}}</span></a>
+            <a class="@if($root === $item->getKey()) {{ 'ieducar-sidebar-menu-active' }} @endif" href="{{ $item->link }}"> @include('layout.partials.menu-icon', ['icon' => $item->icon]) <span>{{$item->title}}</span></a>
         </li>
     @endif
 @endforeach

@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ Asset::get('css/vue-multiselect.min.css') }}">
     <link rel="stylesheet" href="{{ Asset::get('intranet/styles/font-awesome.css') }}">
     <link rel="stylesheet" href="{{ Asset::get('css/base.css') }}">
-    <link rel="stylesheet" href="{{ Asset::get('intranet/styles/tema-educora.css') }}">
+    <link rel="stylesheet" href="{{ Asset::get('intranet/styles/tema-educora.css') . '&t=' . @filemtime(base_path('ieducar/intranet/styles/tema-educora.css')) }}">
     @stack('styles')
     @stack('scripts')
     @stack('head')

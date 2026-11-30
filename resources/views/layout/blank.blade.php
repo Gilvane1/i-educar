@@ -74,7 +74,7 @@
     <script type="text/javascript" src="{{ Asset::get("/intranet/scripts/jquery.mask.min.js") }} "></script>
 
     <link rel=stylesheet type='text/css' href='{{ Asset::get('/intranet/styles/custom.css') }}'/>
-    <link rel=stylesheet type='text/css' href='{{ Asset::get('/intranet/styles/tema-educora.css') }}'/>
+    <link rel=stylesheet type='text/css' href='{{ Asset::get('/intranet/styles/tema-educora.css') . '&t=' . @filemtime(base_path('ieducar/intranet/styles/tema-educora.css')) }}'/>
 </head>
 <body>
 
