@@ -35,6 +35,9 @@ class Kernel extends ConsoleKernel
         // Educora: aniversários (resumo da direção e felicitação) — confere a cada minuto o horário
         // local configurado. Independente da grade das 6h (que roda no i-Diário).
         $schedule->command('educora:aniversarios executar')->everyMinute()->withoutOverlapping(10);
+
+        // Educora: reenvia avisos da portaria que falharam (W-API fora do ar). Incertos nunca são repetidos.
+        $schedule->command('educora:portaria reenviar')->everyMinute()->withoutOverlapping(5);
     }
 
     /**

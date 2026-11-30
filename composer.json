@@ -24,6 +24,7 @@
         "ext-pgsql": "*",
         "ext-zip": "*",
         "aws/aws-sdk-php-laravel": "^3.11",
+        "chillerlan/php-qrcode": "^5.0",
         "composer/semver": "^3.2",
         "dex/composer-plug-and-play": "^0.26",
         "dex/frontier": "^0.19.0",

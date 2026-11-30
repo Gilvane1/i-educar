@@ -5,7 +5,7 @@
     $t = $data['tabs']; $s = $data['student']; $role = $data['role'];
     $labels = ['identificacao' => 'Identificação e responsáveis', 'trajetoria' => 'Trajetória escolar', 'academica' => 'Vida acadêmica',
         'acompanhamento' => 'Acompanhamento pedagógico', 'familia' => 'Família e atendimentos', 'documentos' => 'Documentos',
-        'ocorrencias' => 'Ocorrências e encaminhamentos', 'linha_do_tempo' => 'Linha do tempo'];
+        'ocorrencias' => 'Ocorrências e encaminhamentos', 'entrada_saida' => 'Entrada e saída', 'linha_do_tempo' => 'Linha do tempo'];
     $fmt = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('d/m/Y') : '—';
 @endphp
 
@@ -122,6 +122,12 @@
                     @can('view', \App\Process::EDUCORA_APURACAO) <a href="{{ route('educora.apuracao.show', $o->uuid) }}">abrir autos</a>@endcan</div>
                 @empty<p>Nenhum registro que você possa consultar.</p>@endforelse
                 <p><small>Relatos, anexos e informações sobre terceiros ficam no procedimento restrito.</small></p>
+                @break
+            @case('entrada_saida')
+                <form method="get" style="display:flex;gap:8px;margin-bottom:8px"><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ request('desde') }}"><button class="edu-btn sec" type="submit">Consultar</button></form>
+                <p><small>Movimentação da portaria. Não marca presença nem falta nas disciplinas.</small></p>
+                @forelse($v as $g)<div>{{ \Carbon\Carbon::parse($g->occurred_at)->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }} — {{ $g->kind }} ({{ $g->method }}){{ $g->status !== 'valido' ? ' · ' . $g->status : '' }} — {{ $ctx->schoolName((int) $g->school_id) }}</div>
+                @empty<p>Nenhuma movimentação no período.</p>@endforelse
                 @break
             @case('linha_do_tempo')
                 <form method="get" style="display:flex;gap:8px;margin-bottom:8px">

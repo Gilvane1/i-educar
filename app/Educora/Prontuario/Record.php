@@ -73,10 +73,21 @@ class Record
             'familia' => $this->family($studentPersonId),
             'documentos' => $this->documents($studentPersonId),
             'ocorrencias' => (new Cases($this->ctx, $this->userId, $this->restrictedPerm))->summaryForStudent($studentPersonId),
+            'entrada_saida' => $this->gate($studentPersonId),
         ];
         $tabs['linha_do_tempo'] = $this->timeline($tabs);
 
         return ['role' => $role, 'student' => $student, 'tabs' => $tabs, 'updated_at' => now()];
+    }
+
+    /** Portaria: movimentações nas escolas do usuário (não marca presença/falta em aula). */
+    private function gate(int $pid): array
+    {
+        $from = request()->query('desde') ? date('Y-m-d', strtotime((string) request()->query('desde'))) : now()->subDays(30)->toDateString();
+
+        return DB::table('educora_gate_events')->where('student_person_id', $pid)->where('institution_id', $this->ctx->institutionId)
+            ->whereIn('school_id', $this->ctx->allowedSchoolIds ?: [0])->where('occurred_at', '>=', $from)
+            ->orderByDesc('occurred_at')->limit(200)->get(['kind', 'occurred_at', 'method', 'status', 'school_id', 'release'])->all();
     }
 
     private function identification(int $pid): array

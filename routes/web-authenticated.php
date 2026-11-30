@@ -296,3 +296,27 @@ Route::group(['prefix' => 'educora/apuracao', 'as' => 'educora.apuracao.', 'midd
     Route::get('/{uuid}/vista/{participant}', [$c, 'copy'])->whereUuid('uuid')->whereNumber('participant')->name('copy');
     Route::get('/{uuid}/anexo/{record}', [$c, 'attachment'])->whereUuid('uuid')->whereNumber('record')->name('attachment');
 });
+
+// Educora — Portaria (entrada e saída)
+Route::group(['prefix' => 'educora/portaria', 'as' => 'educora.portaria.', 'middleware' => 'can:view:' . Process::EDUCORA_PORTARIA], function () {
+    $c = \App\Http\Controllers\Educora\PortariaController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::post('/posto', [$c, 'setStation'])->name('station');
+    Route::post('/identificar', [$c, 'identify'])->name('identify');
+    Route::get('/buscar', [$c, 'search'])->name('search');
+    Route::post('/registrar', [$c, 'register'])->name('register');
+    Route::post('/tentativa', [$c, 'attempt'])->name('attempt');
+    Route::get('/painel', [$c, 'panel'])->name('panel');
+    Route::post('/eventos/{uuid}/corrigir', [$c, 'correct'])->whereUuid('uuid')->name('correct');
+    Route::post('/lancamento-posterior', [$c, 'late'])->name('late');
+});
+Route::group(['prefix' => 'educora/portaria/gestao', 'as' => 'educora.portaria.', 'middleware' => 'can:view:' . Process::EDUCORA_PORTARIA_GESTAO], function () {
+    $c = \App\Http\Controllers\Educora\PortariaController::class;
+    Route::get('/', [$c, 'manage'])->name('manage');
+    Route::post('/avisos', [$c, 'saveSettings'])->name('settings');
+    Route::post('/carteirinhas', [$c, 'issueCard'])->name('card.issue');
+    Route::get('/carteirinhas/{id}', [$c, 'card'])->whereNumber('id')->name('card');
+    Route::post('/carteirinhas/{id}/revogar', [$c, 'revokeCard'])->whereNumber('id')->name('card.revoke');
+    Route::post('/pessoas', [$c, 'savePerson'])->name('person');
+    Route::post('/pessoas/{id}/desativar', [$c, 'deactivatePerson'])->whereNumber('id')->name('person.off');
+});
