@@ -280,24 +280,50 @@ class Analyzer
         }
 
         $personId = $this->ids->find($type, $code);
+        if ($personId !== null && !$this->ctx->ownsPerson($personId)) {
+            $this->err($row, 'Código', 'este código pertence a uma pessoa vinculada a outra unidade. Peça à secretaria municipal para fazer esta alteração.');
+
+            return $row;
+        }
         if ($personId === null && $data['cpf']) {
             $byCpf = DB::table('cadastro.fisica')->where('cpf', (int) $data['cpf'])->value('idpes');
             if ($byCpf) {
-                $other = array_diff($this->ids->codesFor($type, (int) $byCpf), [$code]);
+                $byCpf = (int) $byCpf;
+                if (!$this->ctx->ownsPerson($byCpf)) {
+                    if (!$this->ctx->canManageNetwork) {
+                        // Sem expor nome ou dados de quem é de outra unidade.
+                        $this->err($row, 'CPF', 'já existe um cadastro com este CPF vinculado a outra unidade. Peça à secretaria municipal para incluir o vínculo.');
+
+                        return $row;
+                    }
+                    $row['action'] = 'review';
+                    $row['candidates'] = [$this->candidate($byCpf, 'mesmo CPF (cadastro ainda sem vínculo nesta rede)')];
+                    $this->warn($row, 'CPF', 'o CPF já existe no i-Educar, sem vínculo com esta rede. Confirme se é a mesma pessoa.');
+
+                    return $row;
+                }
+                $other = array_diff($this->ids->codesFor($type, $byCpf), [$code]);
                 if ($other) {
                     $row['action'] = 'review';
-                    $row['candidates'] = [$this->candidate((int) $byCpf, 'mesmo CPF, mas já ligado ao código ' . implode(', ', $other))];
+                    $row['candidates'] = [$this->candidate($byCpf, 'mesmo CPF, mas já ligado ao código ' . implode(', ', $other))];
                     $this->warn($row, 'CPF', 'o CPF já pertence a uma pessoa importada com outro código. Confirme se é a mesma pessoa.');
 
                     return $row;
                 }
-                $personId = (int) $byCpf;
-                $this->warn($row, 'CPF', 'pessoa já cadastrada no i-Educar: será associada pelo CPF');
+                $personId = $byCpf;
+                $this->warn($row, 'CPF', 'pessoa já cadastrada: será associada pelo CPF');
             }
         }
 
         if ($personId === null) {
             $candidates = $this->nameCandidates($data, $type);
+            $visible = array_values(array_filter($candidates, fn ($c) => $this->ctx->ownsPerson((int) $c['id'])));
+            if ($candidates && !$visible && !$this->ctx->canManageNetwork) {
+                $this->err($row, 'Nome completo', 'pode já existir cadastro desta pessoa em outra unidade. Informe o CPF ou peça à secretaria municipal para conferir.');
+
+                return $row;
+            }
+            $candidates = $this->ctx->canManageNetwork ? $candidates : $visible;
             if ($candidates) {
                 $row['action'] = 'review';
                 $row['candidates'] = $candidates;
@@ -549,6 +575,9 @@ class Analyzer
             $this->err($personRow, 'Código do aluno', "o aluno \"{$studentCode}\" não está na aba Alunos nem foi importado antes. Importe o aluno primeiro.");
         }
         $studentPerson ??= $fileStudent['target_id'] ?? null;
+        if ($studentPerson && !$this->ctx->ownsPerson((int) $studentPerson)) {
+            $this->err($personRow, 'Código do aluno', 'o aluno não está matriculado em escola que você opera.');
+        }
 
         // Vínculo atual com o aluno (mãe/pai/responsável).
         if ($studentPerson && $relation && !$this->hasError($personRow)) {

@@ -44,7 +44,13 @@ class ProcessImportBatch implements ShouldQueue, ShouldBeUnique
             return;
         }
         $user = User::query()->findOrFail($batch->confirmed_by);
-        $ctx = new Context($user, $batch->school_id, $batch->institution_id);
+        // Rede calculada pelo usuário (não pelo lote) e comparada com a do lote.
+        $ctx = new Context($user, $batch->school_id);
+        if ($ctx->institutionId !== (int) $batch->institution_id) {
+            $batch->update(['status' => 'failed', 'error' => 'O usuário que confirmou não pertence à rede deste lote.']);
+
+            return;
+        }
 
         try {
             $batch->update(['started_at' => $batch->started_at ?? now(), 'error' => null]);

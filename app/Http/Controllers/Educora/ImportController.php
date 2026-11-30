@@ -20,9 +20,10 @@ class ImportController extends Controller
 {
     public const MAX_FILE_KB = 10240; // 10 MB
 
+    /** A rede do contexto vem SEMPRE do usuário (nunca do lote), para a comparação abaixo ter sentido. */
     private function context(Request $request, ?ImportBatch $batch = null): Context
     {
-        return new Context($request->user(), $batch?->school_id ?? ($request->integer('school_id') ?: null), $batch?->institution_id);
+        return new Context($request->user(), $batch?->school_id ?? ($request->integer('school_id') ?: null));
     }
 
     private function page(string $title): void

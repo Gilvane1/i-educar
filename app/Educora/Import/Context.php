@@ -64,6 +64,40 @@ class Context
             : null;
     }
 
+    private array $ownsCache = [];
+
+    /**
+     * A pessoa "pertence" ao usuário quando tem vínculo de trabalho, matrícula ou é responsável
+     * de aluno matriculado em escola que ele opera; ou foi importada por lote dessas escolas.
+     * Gestão municipal: basta pertencer à rede (servidor da instituição ou importada pela rede).
+     */
+    public function ownsPerson(int $personId): bool
+    {
+        if (array_key_exists($personId, $this->ownsCache)) {
+            return $this->ownsCache[$personId];
+        }
+        $schools = $this->allowedSchoolIds ?: [0];
+
+        $owned = DB::table('pmieducar.servidor_alocacao')->where('ref_cod_servidor', $personId)->whereIn('ref_cod_escola', $schools)->exists()
+            || DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')
+                ->where('a.ref_idpes', $personId)->whereIn('m.ref_ref_cod_escola', $schools)->exists()
+            || DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')
+                ->join('cadastro.fisica as f', 'f.idpes', '=', 'a.ref_idpes')->whereIn('m.ref_ref_cod_escola', $schools)
+                ->where(fn ($q) => $q->where('f.idpes_mae', $personId)->orWhere('f.idpes_pai', $personId)->orWhere('f.idpes_responsavel', $personId))
+                ->exists()
+            || DB::table('educora_external_ids as x')->join('educora_import_batches as b', 'b.id', '=', 'x.batch_id')
+                ->where('x.institution_id', $this->institutionId)->where('x.internal_id', $personId)
+                ->where('x.record_type', 'like', 'pessoa_%')
+                ->when(!$this->canManageNetwork, fn ($q) => $q->whereIn('b.school_id', $schools))
+                ->exists();
+
+        if (!$owned && $this->canManageNetwork) {
+            $owned = DB::table('pmieducar.servidor')->where('cod_servidor', $personId)->where('ref_cod_instituicao', $this->institutionId)->exists();
+        }
+
+        return $this->ownsCache[$personId] = $owned;
+    }
+
     public function canUseSchool(int $schoolId): bool
     {
         if (!in_array($schoolId, $this->allowedSchoolIds, true)) {

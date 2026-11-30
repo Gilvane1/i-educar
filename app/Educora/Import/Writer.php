@@ -102,6 +102,11 @@ class Writer
             $personId = (int) $row->target_id; // associado pelo CPF na validação
         }
 
+        // Defesa em profundidade: operador de escola só altera pessoas da(s) sua(s) escola(s).
+        if ($personId && !$this->ctx->canManageNetwork && !$this->ctx->ownsPerson($personId)) {
+            throw new \RuntimeException('pessoa vinculada a outra unidade: alteração não permitida para o seu perfil');
+        }
+
         if (!$personId) {
             $person = LegacyPerson::query()->create([
                 'nome' => $d['nome'], 'tipo' => 'F', 'situacao' => 'A', 'idpes_cad' => $this->ctx->user->getKey(),
@@ -288,6 +293,9 @@ class Writer
         $studentPerson = $this->ids->find('pessoa_aluno', $d['codigo_aluno']);
         if (!$studentPerson) {
             throw new \RuntimeException("o aluno {$d['codigo_aluno']} ainda não foi gravado");
+        }
+        if (!$this->ctx->canManageNetwork && !$this->ctx->ownsPerson($studentPerson)) {
+            throw new \RuntimeException('o aluno não está matriculado em escola que você opera');
         }
         $guardianId = $this->writePerson($row, 'pessoa_responsavel');
 

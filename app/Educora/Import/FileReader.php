@@ -29,10 +29,50 @@ class FileReader
         };
     }
 
+    /** Limites contra planilha "bomba" (pequena compactada, enorme descompactada). */
+    public const MAX_UNCOMPRESSED_BYTES = 60 * 1024 * 1024;
+
+    public const MAX_SHEETS = 15;
+
+    private function guardXlsx(string $path, $reader): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) {
+            throw new RuntimeException('Arquivo Excel inválido ou corrompido.');
+        }
+        $total = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $total += (int) ($zip->statIndex($i)['size'] ?? 0);
+            if ($total > self::MAX_UNCOMPRESSED_BYTES) {
+                $zip->close();
+                throw new RuntimeException('Planilha grande demais depois de descompactada. Divida o arquivo.');
+            }
+        }
+        $zip->close();
+
+        $info = $reader->listWorksheetInfo($path);
+        if (count($info) > self::MAX_SHEETS) {
+            throw new RuntimeException('A planilha tem abas demais (máximo ' . self::MAX_SHEETS . ').');
+        }
+    }
+
     private function readXlsx(string $path): array
     {
         $reader = IOFactory::createReader('Xlsx');
+        $this->guardXlsx($path, $reader);
         $reader->setReadDataOnly(false); // precisamos do formato para reconhecer datas
+        // Lê somente as linhas e colunas permitidas (o restante nem é carregado na memória).
+        $reader->setReadFilter(new class (self::MAX_ROWS_PER_SHEET + 1, self::MAX_COLUMNS) implements \PhpOffice\PhpSpreadsheet\Reader\IReadFilter {
+            public function __construct(private int $maxRow, private int $maxCol)
+            {
+            }
+
+            public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
+            {
+                return $row <= $this->maxRow
+                    && \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($columnAddress) <= $this->maxCol;
+            }
+        });
         $spreadsheet = $reader->load($path);
         $sheets = [];
 

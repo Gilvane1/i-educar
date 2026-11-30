@@ -21,23 +21,26 @@ class Scenarios
 
     private array $schools;
 
+    /** Sufixo só de letras, para os nomes não colidirem com dados já existentes no banco. */
+    private string $sfx;
+
     public function __construct(private $out)
     {
     }
 
     /** Planilha fictícia usada nos testes e entregue como exemplo preenchido. */
-    public static function fictitiousRows(array $schoolIds): array
+    public static function fictitiousRows(array $schoolIds, string $sfx = ''): array
     {
         [$a, $b] = $schoolIds;
 
         return [
             'profissionais' => [
-                ['TESTE-ANA', 'Ana Souza Fictícia', 'Ana', '29/02/1988', 'F', '', '(11) 98888-1001', '000457'],
-                ['TESTE-CARLOS', 'Carlos Lima Fictício', '', '14/12/1979', 'M', '', '(11) 98888-1002', ''],
-                ['TESTE-JOAO-1', 'João Pereira Fictício', '', '01/05/1990', 'M', '', '', ''],
-                ['TESTE-JOAO-2', 'João Pereira Fictício', '', '20/09/1975', 'M', '', '(11) 98888-1004', ''],
-                ['TESTE-BIA', 'Beatriz Terceirizada Fictícia', 'Bia', '', 'F', '', '', ''],
-                ['TESTE-ERRO', 'Pessoa Com Data Errada', '', '31/02/1990', 'F', '', '', ''],
+                ['TESTE-ANA', 'Ana Souza Fictícia' . $sfx, 'Ana', '29/02/1988', 'F', '', '(11) 98888-1001', '000457'],
+                ['TESTE-CARLOS', 'Carlos Lima Fictício' . $sfx, '', '14/12/1979', 'M', '', '(11) 98888-1002', ''],
+                ['TESTE-JOAO-1', 'João Pereira Fictício' . $sfx, '', '01/05/1990', 'M', '', '', ''],
+                ['TESTE-JOAO-2', 'João Pereira Fictício' . $sfx, '', '20/09/1975', 'M', '', '(11) 98888-1004', ''],
+                ['TESTE-BIA', 'Beatriz Terceirizada Fictícia' . $sfx, 'Bia', '', 'F', '', '', ''],
+                ['TESTE-ERRO', 'Pessoa Com Data Errada' . $sfx, '', '31/02/1990', 'F', '', '', ''],
             ],
             'vinculos' => [
                 ['TESTE-ANA', (string) $a, 'Secretário(a) Escolar', 'Efetivo', '2026', '01/02/2026', '', 'ativo', '40', 'matutino'],
@@ -48,12 +51,12 @@ class Scenarios
                 ['TESTE-ERRO', (string) $a, 'Porteiro', '', '2026', '', '', 'ativo', '', ''],
             ],
             'alunos' => [
-                ['TESTE-ALU-001', 'Bruno Aluno Fictício', '10/08/2016', '', 'M', ''],
-                ['TESTE-ALU-002', 'Clara Aluna Fictícia', '21/03/2015', '', 'F', ''],
+                ['TESTE-ALU-001', 'Bruno Aluno Fictício' . $sfx, '10/08/2016', '', 'M', ''],
+                ['TESTE-ALU-002', 'Clara Aluna Fictícia' . $sfx, '21/03/2015', '', 'F', ''],
             ],
             'responsaveis' => [
-                ['TESTE-ALU-001', 'TESTE-RESP-01', 'Maria Responsável Fictícia', 'mãe', '(11) 98888-2001', '', ''],
-                ['TESTE-ALU-002', 'TESTE-RESP-01', 'Maria Responsável Fictícia', 'mãe', '(11) 98888-2001', '', ''],
+                ['TESTE-ALU-001', 'TESTE-RESP-01', 'Maria Responsável Fictícia' . $sfx, 'mãe', '(11) 98888-2001', '', ''],
+                ['TESTE-ALU-002', 'TESTE-RESP-01', 'Maria Responsável Fictícia' . $sfx, 'mãe', '(11) 98888-2001', '', ''],
             ],
         ];
     }
@@ -96,7 +99,9 @@ class Scenarios
     private function scenarios(): void
     {
         [$a, $b] = $this->schools;
-        $rows = self::fictitiousRows($this->schools);
+        $this->sfx = ' ' . ucfirst(strtolower(substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6)));
+        $sfx = $this->sfx;
+        $rows = self::fictitiousRows($this->schools, $sfx);
         $file = Spreadsheets::template(null, $rows, false);
 
         // ---------- 1ª importação (rede)
@@ -113,29 +118,29 @@ class Scenarios
             && str_contains(json_encode($this->row($batch1, 'profissionais', 'TESTE-BIA')->messages, JSON_UNESCAPED_UNICODE), 'aniversariantes'));
         $this->check('Prévia: data brasileira (DD/MM/AAAA) reconhecida', ($this->row($batch1, 'alunos', 'TESTE-ALU-002')->data['data_nascimento'] ?? null) === '2015-03-21');
         $this->check('Prévia: nada é gravado antes da confirmação',
-            DB::table('educora_external_ids')->where('external_id', 'TESTE-ANA')->doesntExist()
-            && DB::table('cadastro.pessoa')->where('nome', 'ilike', 'Ana Souza Fict%')->doesntExist());
+            DB::table('educora_external_ids')->where('external_id', 'TESTE-ANA')->where('source_system', 'cenario-educora')->doesntExist()
+            && DB::table('cadastro.pessoa')->where('nome', 'ilike', 'Ana Souza Fict%' . $sfx)->doesntExist());
         $this->check('Prévia: confirmação bloqueada com pendências, liberada com "apenas válidos"', ($c['invalid'] ?? 0) > 0);
 
         $this->confirm($batch1, true);
-        $anaId = DB::table('educora_external_ids')->where('external_id', 'TESTE-ANA')->where('record_type', 'pessoa_profissional')->value('internal_id');
+        $anaId = DB::table('educora_external_ids')->where('external_id', 'TESTE-ANA')->where('source_system', 'cenario-educora')->where('record_type', 'pessoa_profissional')->value('internal_id');
         $this->check('Gravação: Ana criada uma vez, com dois vínculos (duas escolas)',
             $anaId && DB::table('pmieducar.servidor_alocacao')->where('ref_cod_servidor', $anaId)->count() === 2);
         $this->check('Gravação: colaborador terceirizado sem conta de acesso',
-            ($carlos = DB::table('educora_external_ids')->where('external_id', 'TESTE-CARLOS')->value('internal_id'))
+            ($carlos = DB::table('educora_external_ids')->where('external_id', 'TESTE-CARLOS')->where('source_system', 'cenario-educora')->value('internal_id'))
             && DB::table('portal.funcionario')->where('ref_cod_pessoa_fj', $carlos)->doesntExist());
         $this->check('Gravação: pessoa com duas funções na mesma escola = 1 pessoa, 2 vínculos',
             DB::table('pmieducar.servidor_alocacao')->where('ref_cod_servidor', $carlos)->where('ref_cod_escola', $a)->count() === 2);
         $this->check('Gravação: funções novas criadas para a rede (Merendeira, Porteiro)',
             DB::table('pmieducar.funcao')->whereIn('nm_funcao', ['Merendeira', 'Porteiro'])->count() === 2);
         $this->check('Gravação: vínculo encerrado gravado como inativo, com data de saída',
-            DB::table('pmieducar.servidor_alocacao')->where('ref_cod_servidor', DB::table('educora_external_ids')->where('external_id', 'TESTE-BIA')->value('internal_id'))->where('ativo', 0)->whereNotNull('data_saida')->exists());
+            DB::table('pmieducar.servidor_alocacao')->where('ref_cod_servidor', DB::table('educora_external_ids')->where('external_id', 'TESTE-BIA')->where('source_system', 'cenario-educora')->value('internal_id'))->where('ativo', 0)->whereNotNull('data_saida')->exists());
         $this->check('Gravação: homônimos ficaram como duas pessoas diferentes',
-            DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('João Pereira Fictício', ' ')))->count() === 2);
+            DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('João Pereira Fictício' . $sfx, ' ')))->count() === 2);
         $this->check('Gravação: responsável de dois irmãos cadastrado uma única vez',
-            DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('Maria Responsável Fictícia', ' ')))->count() === 1);
+            DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('Maria Responsável Fictícia' . $sfx, ' ')))->count() === 1);
         $this->check('Gravação: linha com pendência não foi gravada',
-            DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('Pessoa Com Data Errada', ' ')))->doesntExist());
+            DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('Pessoa Com Data Errada' . $sfx, ' ')))->doesntExist());
         $this->check('Gravação: zeros à esquerda preservados na matrícula funcional',
             DB::table('pmieducar.servidor_funcao')->where('ref_cod_servidor', $anaId)->where('matricula', '000457')->exists());
 
@@ -151,7 +156,7 @@ class Scenarios
 
         // ---------- célula vazia preserva; alteração mostra atual x proposto
         $rows2 = $rows;
-        $rows2['profissionais'] = [['TESTE-ANA', 'Ana Souza Fictícia', '', '', '', '', '(11) 97777-1001', '']];
+        $rows2['profissionais'] = [['TESTE-ANA', 'Ana Souza Fictícia' . $sfx, '', '', '', '', '(11) 97777-1001', '']];
         $rows2['vinculos'] = [];
         $rows2['alunos'] = [];
         $rows2['responsaveis'] = [];
@@ -164,7 +169,7 @@ class Scenarios
         $this->check('Atualização: nascimento preservado após gravar', DB::table('cadastro.fisica')->where('idpes', $anaId)->value('data_nasc') === '1988-02-29');
 
         // ---------- mesma pessoa no banco sem código: revisão, nunca união automática pelo nome
-        $rows4 = ['profissionais' => [['OUTRA-ORIGEM-77', 'Ana Souza Fictícia', '', '29/02/1988', 'F', '', '', '']]];
+        $rows4 = ['profissionais' => [['OUTRA-ORIGEM-77', 'Ana Souza Fictícia' . $sfx, '', '29/02/1988', 'F', '', '', '']]];
         $batch4 = $this->batch(Spreadsheets::template(['profissionais'], $rows4, false), 'xlsx', 'outra.xlsx', 'outro-sistema');
         (new Analyzer(new Context($this->user), $batch4))->run();
         $r4 = $this->row($batch4, 'profissionais', 'OUTRA-ORIGEM-77');
@@ -182,6 +187,24 @@ class Scenarios
         $r5 = $this->row($batch5, 'vinculos', null, 2);
         $this->check('Operador de escola: linha de outra unidade vira pendência (sem redirecionar)',
             $r5->action === 'invalid' && str_contains(json_encode($r5->messages, JSON_UNESCAPED_UNICODE), 'permiss'));
+
+        // ---------- operador da escola B não altera nem enxerga pessoa só da escola A
+        $rows5b = ['profissionais' => [
+            ['TESTE-CARLOS', 'Carlos Lima Fictício' . $sfx, '', '14/12/1979', 'M', '', '(11) 90000-9999', ''],
+            ['NOVO-B-01', 'Carlos Lima Fictício' . $sfx, '', '14/12/1979', 'M', '', '', ''],
+        ]];
+        $batch5b = $this->batch(Spreadsheets::template(['profissionais'], $rows5b, false), 'xlsx');
+        $batch5b->update(['school_id' => $b]);
+        $ctxB = new Context($this->user, $b);
+        $ctxB->canManageNetwork = false;
+        $ctxB->allowedSchoolIds = [$b];
+        (new Analyzer($ctxB, $batch5b))->run();
+        $byCode = $this->row($batch5b, 'profissionais', 'TESTE-CARLOS');
+        $byName = $this->row($batch5b, 'profissionais', 'NOVO-B-01');
+        $this->check('Segurança: operador de outra escola não altera pessoa pelo código', $byCode->action === 'invalid');
+        $this->check('Segurança: homônimo de outra unidade vira pendência sem expor nome/nascimento',
+            $byName->action === 'invalid' && empty($byName->candidates)
+            && !str_contains(json_encode($byName->messages, JSON_UNESCAPED_UNICODE), '1979'));
 
         // ---------- CSV com ponto e vírgula, acentos em Windows-1252 e zeros à esquerda
         $csv = mb_convert_encoding("Código;Nome completo;Data de nascimento;Celular\n00123;José Conceição Fictício;05/06/1992;11 98888-3001\n", 'Windows-1252', 'UTF-8');
@@ -204,12 +227,12 @@ class Scenarios
         $this->check('Relatório/planilhas tratam valores como texto (sem fórmula)', Values::safeForSpreadsheet('=1+1') === "'=1+1");
 
         // ---------- retomada após falha
-        $batch8 = $this->batch(Spreadsheets::template(['profissionais'], ['profissionais' => [['TESTE-RETOMA', 'Retomada Fictícia', '', '01/01/1980', 'F', '', '', '']]], false), 'xlsx');
+        $batch8 = $this->batch(Spreadsheets::template(['profissionais'], ['profissionais' => [['TESTE-RETOMA', 'Retomada Fictícia' . $sfx, '', '01/01/1980', 'F', '', '', '']]], false), 'xlsx');
         (new Analyzer(new Context($this->user), $batch8))->run();
         $batch8->update(['status' => 'processing', 'confirmed_by' => $this->user->getKey()]);
         (new Writer(new Context($this->user), $batch8))->run();
         (new Writer(new Context($this->user), $batch8))->run(); // segunda execução (retomada)
-        $this->check('Retomada/reinício do processamento não duplica', DB::table('cadastro.pessoa')->where('slug', 'retomada ficticia')->count() === 1);
+        $this->check('Retomada/reinício do processamento não duplica', DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('Retomada Fictícia' . $sfx, ' ')))->count() === 1);
     }
 
     private function batch(string $content, string $ext, ?string $name = null, string $source = 'cenario-educora', ?string $category = null): ImportBatch
