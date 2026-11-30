@@ -7,7 +7,7 @@
     <meta http-equiv="Expires" content="-1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="shortcut icon" href="{{ url('favicon.ico') }}" />
-    <title>@if(isset($title)) {!! html_entity_decode($title) !!} - @endif {{ html_entity_decode(config('legacy.app.entity.name')) }} - i-Educar</title>
+    <title>@if(isset($title)) {!! html_entity_decode($title) !!} - @endif Educora</title>
 
     <script>
         dataLayer = [{
@@ -60,6 +60,7 @@
     <link rel="stylesheet" type="text/css" href='{{ Asset::get('/intranet/scripts/jquery/jquery-ui.min-1.9.2/css/custom/jquery-ui-1.9.2.custom.min.css') }}'>
     <link rel="stylesheet" type="text/css" href='{{ Asset::get('/intranet/scripts/jquery-maxlength/jquery.maxlength.css') }}'>
     <link rel="stylesheet" type="text/css" href="{{ Asset::get("/intranet/scripts/summernote/summernote-lite.css") }}">
+    <link rel="stylesheet" type="text/css" href="{{ Asset::get('/intranet/styles/tema-educora.css') }}">
 
     @stack('styles')
 
@@ -101,7 +102,7 @@
         <td colspan="2">
             <header class="ieducar-header">
                 <div class="ieducar-header-logo">
-                    <h1><a href="{{ Asset::get('/') }}">i-Educar</a></h1>
+                    <h1><a href="{{ Asset::get('/') }}"><img class="educora-logo-topo" src="{{ url('intranet/imagens/educora-logo-clara.png') }}" alt="Educora"></a></h1>
                 </div>
                 <div class="ieducar-header-links">
                     <div class="dropdown">

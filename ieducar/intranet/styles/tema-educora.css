@@ -1,0 +1,334 @@
+﻿/* =====================================================================
+   TEMA EDUCORA - parte manual (logo no topo e tela de login)
+   ===================================================================== */
+:root {
+  --educora-petroleo: #053D49;
+  --educora-petroleo-escuro: #032A33;
+  --educora-verde: #1BB3A4;
+  --educora-verde-escuro: #0E8074;
+  --educora-verde-claro: #EAF5F4;
+}
+
+/* ---- Topo do sistema: logo clara sobre fundo petróleo ---- */
+.ieducar-header,
+.topo { background: var(--educora-petroleo) !important; }
+.ieducar-header-logo { display: flex; align-items: center; height: 50px; }
+.ieducar-header-logo h1 { margin: 0; line-height: 0; }
+.ieducar-header-logo h1 a { display: inline-block; line-height: 0 !important; }
+.ieducar-header-logo img.educora-logo-topo { height: 30px; width: auto; display: block; }
+
+/* =====================================================================
+   TELA DE LOGIN
+   ===================================================================== */
+body.educora-login {
+  margin: 0;
+  min-height: 100vh;
+  background: #F3FAF9 url("../imagens/educora-fundo-lapis.svg") center / cover no-repeat fixed !important;
+  color: #3d4a4e !important;
+  font-family: "Open Sans", sans-serif;
+}
+body.educora-login #main { padding-top: 48px; }
+
+/* logo com respiro antes do cartão (o círculo do usuário sobe 48px) */
+body.educora-login .educora-logo-login {
+  width: 250px; max-width: 70vw; height: auto;
+  margin-bottom: 72px;
+}
+body.educora-login #main > h1 {
+  margin: -48px 0 64px; color: var(--educora-petroleo) !important; font-weight: 600 !important;
+}
+
+/* ---- Cartão ---- */
+body.educora-login #login-form {
+  position: relative;
+  width: 440px !important;
+  padding: 72px 44px 40px !important;
+  border: 1px solid rgba(255,255,255,.35) !important;
+  border-radius: 22px !important;
+  background:
+    linear-gradient(120deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 38%, rgba(255,255,255,0) 38.2%),
+    radial-gradient(120% 90% at 85% 15%, #1BB3A4 0%, rgba(27,179,164,0) 55%),
+    linear-gradient(160deg, #0B6A70 0%, #053D49 60%, #032A33 100%) !important;
+  box-shadow: 0 24px 50px rgba(5, 61, 73, .28), inset 0 1px 0 rgba(255,255,255,.25);
+  color: #fff;
+}
+/* círculo do usuário saindo do topo */
+body.educora-login .educora-avatar {
+  position: absolute; top: -48px; left: 50%; transform: translateX(-50%);
+  width: 96px; height: 96px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--educora-petroleo-escuro);
+  border: 4px solid #fff;
+  box-shadow: 0 10px 24px rgba(5, 61, 73, .30);
+}
+body.educora-login #login-form h2 {
+  color: #fff !important; text-align: center; font-size: 20px !important;
+  font-weight: 600; letter-spacing: .3px; margin-bottom: 4px !important;
+}
+body.educora-login #login-form p,
+body.educora-login #login-form label { color: #E6F4F2; }
+body.educora-login #login-form form { margin-top: 26px !important; }
+
+/* ---- Campos com ícone à esquerda ---- */
+body.educora-login .educora-sr {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+body.educora-login .educora-campo {
+  position: relative; display: flex; align-items: stretch;
+  margin-bottom: 16px; border-radius: 10px; overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(0,0,0,.08);
+  transition: box-shadow .15s ease;
+}
+body.educora-login .educora-campo:focus-within { box-shadow: 0 0 0 3px #7FE3D8; }
+body.educora-login .educora-campo-icone {
+  flex: 0 0 54px; display: flex; align-items: center; justify-content: center;
+  background: #E3EFEE; color: var(--educora-petroleo);
+}
+body.educora-login .educora-campo input,
+body.educora-login #login-form input[type="text"],
+body.educora-login #login-form input[type="email"],
+body.educora-login #login-form input[type="password"] {
+  flex: 1 1 auto; width: 100%; box-sizing: border-box;
+  margin: 0 !important; padding: 15px 16px !important;
+  border: 0 !important; border-radius: 0 !important;
+  font-size: 15px; color: #1f2f33 !important; background: #fff;
+  outline: none !important;
+}
+/* campos das telas de recuperar senha (sem ícone) */
+body.educora-login #login-form > form > input,
+body.educora-login #login-form form > div:not(.educora-campo) > input {
+  border-radius: 10px !important; margin: 6px 0 14px !important;
+}
+body.educora-login .educora-campo input::placeholder { color: #7b8b8f; }
+body.educora-login .educora-olho {
+  flex: 0 0 48px; border: 0; background: #fff; cursor: pointer;
+  color: var(--educora-verde-escuro); font-size: 17px;
+}
+body.educora-login .educora-olho:focus-visible { outline: 2px solid var(--educora-verde-escuro); outline-offset: -4px; }
+body.educora-login #eye { position: static !important; margin: 0 !important; color: inherit !important; }
+
+/* ---- Link e botão ---- */
+body.educora-login .remember {
+  float: none !important; text-align: right; padding: 0 !important; margin: 4px 0 22px;
+}
+body.educora-login #login-form a { color: #CFF5F0 !important; font-style: italic; }
+body.educora-login #login-form a:hover { color: #fff !important; text-decoration: underline; }
+body.educora-login button.submit {
+  display: block !important; width: 100%;
+  margin: 0 !important; padding: 16px 20px !important;
+  border-radius: 10px !important;
+  background: var(--educora-petroleo-escuro) !important;
+  color: #fff !important;
+  font-weight: 700; font-size: 15px !important; letter-spacing: 3px; text-transform: uppercase;
+  box-shadow: 0 6px 16px rgba(0,0,0,.22);
+  transition: background-color .15s ease, transform .15s ease;
+}
+body.educora-login button.submit:hover,
+body.educora-login button.submit:focus-visible { background: #01181D !important; transform: translateY(-1px); }
+body.educora-login button.submit:focus-visible { outline: 3px solid #7FE3D8; outline-offset: 2px; }
+body.educora-login button.submit:disabled { background: #6b7c80 !important; transform: none; }
+
+/* ---- Mensagens e rodapé ---- */
+body.educora-login .error,
+body.educora-login .success { border-radius: 10px !important; margin-top: -40px !important; margin-bottom: 64px !important; }
+body.educora-login #footer { margin-top: 28px; }
+body.educora-login .educora-copyright { margin: 0; font-size: 13px; color: #44595e; }
+body.educora-login .footer-social:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.educora-login * { transition: none !important; }
+}
+@media (max-width: 520px) {
+  body.educora-login #main { padding-top: 28px; }
+  body.educora-login #login-form,
+  body.educora-login .error,
+  body.educora-login .success {
+    width: auto !important; margin-left: 16px !important; margin-right: 16px !important;
+  }
+  body.educora-login #login-form { padding: 68px 22px 30px !important; }
+  body.educora-login .footer-social { width: auto !important; }
+}
+
+/* =====================================================================
+   TEMA EDUCORA - gerado automaticamente a partir dos CSS originais.
+   Não edite as regras geradas: rode de novo o gerador.
+   Petróleo #053D49 | Verde-água #1BB3A4 | Links/botões #0E8074
+   ===================================================================== */
+
+/* --- de styles.css --- */
+.linhamenusubtitulo { background-color: #2F4F56 !important; }
+
+/* --- de novo.css --- */
+.brasao { background: #F5FAFA !important; }
+.tableDetelheTitulo { background-color: #F5FAFA !important; }
+.linhaBotoes { background-color: #CDE8E5 !important; }
+.formdktd { background-color: #CDE8E5 !important; }
+.formmdtd { background-color: #F5FAFA !important; }
+.r1c3 { background-color: #F5FAFA !important; }
+.r2c1 { border-color: #2F4F56 !important; }
+.r2c1A { color: #2F4F56 !important; }
+.r2c2 { background-color: #2F4F56 !important; }
+.r3c1 { background-color: #F5FAFA !important; border-color: #2F4F56 !important; }
+#padraoPMI { background-color: #F5FAFA !important; }
+.nvp_paginador { color: #2F4F56 !important; }
+.nvp_paginador_ativo { background-color: #0E8074 !important; }
+.nvp_linkmenu { color:#2F4F56 !important; }
+.nvp_cor_sim { background-color: #CDE8E5 !important; }
+.nvp_entre_linha { background-color: #2F4F56 !important; }
+.nvp_table_corpo { border-color: #2F4F56 !important; }
+.nvp_corpo_r1c1 { background-color: #F5FAFA !important; }
+.nvp_corpo_r2 { border-color: #2F4F56 !important; background-color: #F5FAFA !important; }
+.nvp_corpo_r2_escura { border-color: #2F4F56 !important; background-color: #CDE8E5 !important; }
+.barraLateral { background-color: #F5FAFA !important; }
+.botaolistagem { border-color: #2F4F56 !important; background-color: #CDE8E5 !important; }
+.rodape { background-color: #CDE8E5 !important; }
+.tabelanum1 { border-color: #2F4F56 !important; }
+.tabelanum2 { border-color: #2F4F56 !important; }
+.fundoCalendario { background-color: #F5FAFA !important; color: #2F4F56 !important; border-color: #2F4F56 !important; }
+.fundoCalendarioTopo { background-color: #2F4F56 !important; border-color: #2F4F56 !important; }
+.fundoCalendarioUrgente { border-color: #2F4F56 !important; color: #2F4F56 !important; }
+.fundoCalendarioProximo { border-color: #2F4F56 !important; color: #2F4F56 !important; }
+.fundoCalendarioLonge { border-color: #2F4F56 !important; color: #2F4F56 !important; }
+
+/* --- de menu.css --- */
+.clLevel0over { background-color:#24434A !important; }
+.clLevel1over { background-color:#24434A !important; }
+.clLevel2over { background-color:#24434A !important; }
+
+/* --- de min-portabilis.css --- */
+table.styled th { background-color: #CDE8E5 !important; }
+table.cellcolor th, table tr.cellcolor th, .cellcolor, tr.even { background-color: #F5FAFA !important; }
+table.strong th , tr.strong th, tr.strong td { background-color: #CDE8E5 !important; }
+
+/* --- de mytdt.css --- */
+td.area-conhecimento { background-color: #CDE8E5 !important; }
+
+/* --- de custom.css --- */
+a { color: #0E8074 !important; }
+a:hover { color: #0E8074 !important; }
+hr { background: #053D49 !important; }
+input, select, textarea, span.select2.select2-container.select2-container--default { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+input:read-only { background-color: #EAF5F4 !important; }
+.select2-results__option { color: #053D49 !important; }
+.select2-dropdown { border-color: #CDE8E5 !important; }
+.chosen-container-single .chosen-single { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+input[type="button"] { color: #053D49 !important; }
+select { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+.decorated { color: #0E8074 !important; }
+.disabled, *[disabled] { background-color: #EAF5F4 !important; color: #053D49 !important; }
+.topo { background: #053D49 !important; }
+.topo .dropdown-content a:hover { color: #0E8074 !important; }
+.ieducar-header-links .dropdown-content-notifications a { border-bottom: 1px solid #CDE8E5 !important; }
+.ieducar-header-links .dropdown-content-notifications a:hover { color: #0E8074 !important; }
+span.notification-balloon { border: 2px solid #053D49 !important; }
+.dropdown-content-notifications a.unread { background-color: #EAF5F4 !important; }
+.notifications-bar { border-bottom: 1px solid #CDE8E5 !important; }
+.notifications-bar a.btn-all-notifications:hover, .notifications-bar a.btn-mark-all-read:hover { color: #0E8074 !important; }
+.notifications-bar a.btn-mark-all-read { border-right: 1px solid #CDE8E5 !important; }
+.rodape { background-color: #053D49 !important; }
+.r3c1 { background: #EAF5F4 !important; }
+.nvp_tabelaMenu { background: #EAF5F4 !important; }
+.nvp_tabelaMenu .title:hover { background: #CDE8E5 !important; }
+.nvp_tabelaMenu .title a { color: #053D49 !important; }
+.nvp_tabelaMenu .nvp_sub a { color: #053D49 !important; }
+.clLevel0 { background: #EAF5F4 !important; }
+.clLevel0over { background: #CDE8E5 !important; }
+.clLevel1over, .clLevel2over { background: #CDE8E5 !important; }
+.menu_susp_root { color: #053D49 !important; }
+#localizacao a, #localizacao span { color: #053D49 !important; }
+table.calendar .cal_dir, .cal_esq { color: #053D49 !important; }
+table.calendar .header { color: #053D49 !important; }
+table.calendar .header td { background: #CDE8E5 !important; }
+table.calendar .dayLastMonth, .day { color: #053D49 !important; }
+table.calendar .day { background-color: #EAF5F4 !important; }
+table.calendar .legenda { color: #053D49 !important; }
+.fundoCalendarioTopo { background-color: #053D49 !important; }
+.fundoCalendario { background-color: #CDE8E5 !important; color: #053D49 !important; }
+.fundoCalendarioUrgente, .fundoCalendarioProximo { color: #053D49 !important; }
+.fundoCalendario span, .fundoCalendarioUrgente span, .fundoCalendarioProximo span { color: #053D49 !important; }
+.fundoCalendarioMesDiferente { background-color: #EAF5F4 !important; color: #053D49 !important; }
+a.agenda-ver-todos b { color: #0E8074 !important; }
+table.calendar .mes { color: #053D49 !important; }
+.escuro { background-color: #F5FAFA !important; }
+.titulo, .comp_tit_antigo { color: #053D49 !important; }
+td.arrow-dia a { color: #053D49 !important; }
+td.arrow-dia { background: #CDE8E5 !important; }
+td.data-info { background: #CDE8E5 !important; }
+td.data-info span { color: #053D49 !important; }
+.small div { background: #EAF5F4 !important; border: 1px solid #CDE8E5 !important; color: #053D49 !important; }
+table.calendario td a { color: #053D49 !important; }
+.calendario_dias_t { background: #CDE8E5 !important; color: #053D49 !important; }
+.calendario_dias { background: #EAF5F4 !important; }
+.calendario_dia_sel { background: #CDE8E5 !important; }
+.ui-dialog h2 { background: #053D49 !important; }
+.ui-dialog fieldset legend { color: #053D49 !important; }
+.ui-dialog input { border: solid 1px #CDE8E5 !important; }
+.ui-dialog select { border: solid 1px #CDE8E5 !important; }
+.ui-dialog label { color: #053D49 !important; }
+.ui-dialog a, .ui-dialog .decorated { color: #0E8074 !important; }
+.ui-dialog .ui-dialog-buttonpane .ui-dialog-buttonset { border-top: 1px solid #CDE8E5 !important; }
+.ui-button span { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+.atualizacao-dados .ui-dialog-titlebar.ui-widget-header.ui-corner-all.ui-helper-clearfix { background: #053D49 !important; }
+.atualizacao-dados span.ui-button-text { background-color: #0E8074 !important; }
+#modal-title { background: #053D49 !important; }
+#modal-close { background: #053D49 !important; }
+table { color: #053D49 !important; }
+td.tableDetalheLinhaSeparador { background-color: #CDE8E5 !important; }
+table.cellcolor th, table tr.cellcolor th, .cellcolor, tr.even { background-color: #F5FAFA !important; }
+table.strong th, tr.strong th, tr.strong td, table.styled th { background-color: #CDE8E5 !important; color: #053D49 !important; }
+td.area-conhecimento-destaque { background-color: #053D49 !important; }
+.formcadastro .formdktd, #formcadastro .formdktd, .tableDetalhe .formdktd, .titulo-tabela-listagem { background-color: #CDE8E5 !important; color: #053D49 !important; }
+#formcadastro input, #formcadastro textarea, .formcadastro input, .formcadastro textarea { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+.chosen-choices { border: solid 1px #CDE8E5 !important; }
+#formcadastro select { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+#formcadastro .formmdtd, #formcadastro .formlttd, .formcadastro .formmdtd, .formcadastro .formlttd { color: #053D49 !important; }
+.formmdtd { background-color: #F5FAFA !important; }
+.tablelistagem .formdktd { background-color: #F5FAFA !important; color: #053D49 !important; }
+.tablelistagem .formmdtd, .tablelistagem .formlttd, .tablelistagem .formmdtd a, .tablelistagem .formlttd a { color: #053D49 !important; }
+.tableDetalhe .formmdtd, .tableDetalhe .formlttd { color: #053D49 !important; }
+.tableDetalhe th { background-color: #F5FAFA !important; color: #053D49 !important; }
+table#matriculas select { background-color: #EAF5F4 !important; color: #053D49 !important; border-color: #CDE8E5 !important; }
+table.tablelistagem.auditoria-tab .formdktd { background-color: #CDE8E5 !important; }
+a.clone-values { color: #053D49 !important; }
+table.tabela-adicao .formmdtd, table.tabela-adicao .formlttd { background-color: #F5FAFA !important; }
+table.paginacao td { border: 1px solid #CDE8E5 !important; }
+table.paginacao td a { color: #0E8074 !important; }
+p.title-table-matricula { background-color: #CDE8E5 !important; color: #053D49 !important; }
+.alunoTab, .alunoTab-active, .alunoTab2, .alunoTab-active2, .turmaTab, .turmaTab-active, #tab1, #tab2, #tab3, #tab4, #tab5, #tab6, #tab7, #tab8 { color: #053D49 !important; }
+.alunoTab, .alunoTab2, .turmaTab, .servidorTab { background-image: linear-gradient(to bottom, rgba(234, 245, 244, 0) 34%,rgba(5, 61, 73, 0.16)), linear-gradient(#EAF5F4, #EAF5F4) !important; }
+.alunoTab-active, .alunoTab-active2, .turmaTab-active, .servidorTab-active { box-shadow: inset 1px 1px 0 0 #CDE8E5, inset -1px 0 0 0 #CDE8E5 !important; }
+.btn-green, input.btn-green, .ui-button span.btn-green, #btn_enviar { background-color: #0E8074 !important; }
+input.btn_small { color: #0E8074 !important; }
+.inputfile-buttom + label { color: #053D49 !important; }
+.inputfile-buttom + label { border: 1px solid #CDE8E5 !important; }
+.inputfile-buttom + label strong { background-color: #0E8074 !important; }
+.inputfile-buttom:disabled + label { background-color: #EAF5F4 !important; }
+a.btn-detalhes { background: #CDE8E5 !important; color: #053D49 !important; }
+
+/* --- de base.css --- */
+.ieducar-sidebar { background: #EAF5F4 !important; }
+.ieducar-footer { background-color: #053D49 !important; }
+.ieducar-header { background: #053D49 !important; }
+.ieducar-header-links .dropdown-content a:hover { color: #0E8074 !important; }
+.ieducar-quick-search-input { border: solid 1px #CDE8E5 !important; color: #053D49 !important; }
+.ieducar-quick-search-title { color: #053D49 !important; }
+.ieducar-sidebar-menu li a { color: #053D49 !important; }
+.ieducar-sidebar-menu li a:hover { background: #CDE8E5 !important; }
+.ieducar-sidebar-menu-active { background: #CDE8E5 !important; }
+.ieducar-menu, .ieducar-sub-menu { background: #EAF5F4 !important; }
+.ieducar-menu a { color: #053D49 !important; }
+.ieducar-menu > li:hover { background: #CDE8E5 !important; }
+.ieducar-sub-menu li:hover { background: #CDE8E5 !important; }
+.breadcrumb a, .breadcrumb span { color: #053D49 !important; }
+.quick-search .multiselect__tags { border: 1px solid #CDE8E5 !important; }
+.quick-search .multiselect__content-wrapper { border: 1px solid #CDE8E5 !important; }
+.quick-search .multiselect__option--highlight { background: #CDE8E5 !important; }
+.quick-search a { color: #053D49 !important; }
+
+/* --- de login.css --- */
+a { color: #0E8074 !important; }
+button.submit { background-color: #0E8074 !important; }
+#mensagens .message-info { background-color: #E3F4F2 !important; }
+#eye { color: #0E8074 !important; }

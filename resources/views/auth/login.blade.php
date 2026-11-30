@@ -8,18 +8,30 @@
 
     <form action="{{ Asset::get('login') }}" method="post" id="form-login">
 
-        <label for="login">Matrícula:</label>
-        <input type="text" name="login" id="login" value="{{ old('login') }}">
+        <label for="login" class="educora-sr">Matrícula</label>
+        <div class="educora-campo">
+            <span class="educora-campo-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.8 21c.6-4.6 4-7.4 8.2-7.4s7.6 2.8 8.2 7.4z" fill="currentColor"/></svg>
+            </span>
+            <input type="text" name="login" id="login" value="{{ old('login') }}" placeholder="Matrícula" autocomplete="username" autofocus>
+        </div>
 
-        <label for="password">Senha:</label>
-        <input type="password" name="password" id="password">
-        <i class="fa fa-eye-slash" id="eye" onclick="showPassword()" onkeyup="showPassword()" aria-hidden="true"></i>
-
-        <button id="form-login-submit" type="submit" class="submit">Entrar</button>
+        <label for="password" class="educora-sr">Senha</label>
+        <div class="educora-campo">
+            <span class="educora-campo-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="11" rx="2" fill="currentColor"/><circle cx="12" cy="15" r="1.6" fill="#fff"/></svg>
+            </span>
+            <input type="password" name="password" id="password" placeholder="Senha" autocomplete="current-password">
+            <button type="button" class="educora-olho" id="eye-btn" onclick="showPassword()" aria-label="Mostrar senha" aria-pressed="false">
+                <i class="fa fa-eye-slash" id="eye" aria-hidden="true"></i>
+            </button>
+        </div>
 
         <div class="remember">
             <a href="{{ route('password.request') }}">Esqueceu sua senha?</a>
         </div>
+
+        <button id="form-login-submit" type="submit" class="submit">Entrar</button>
 
         @if(config('services.passport.enabled'))
         <div id="sso" style="display: block;">
@@ -38,15 +50,20 @@
         function showPassword() {
             var input = document.getElementById("password");
             var eye = document.getElementById("eye");
+            var btn = document.getElementById("eye-btn");
 
             if (input.type === "password") {
                 input.type = "text";
                 eye.classList.remove("fa-eye-slash");
                 eye.classList.add("fa-eye");
+                btn.setAttribute("aria-pressed", "true");
+                btn.setAttribute("aria-label", "Ocultar senha");
             } else {
                 input.type = "password";
                 eye.classList.remove("fa-eye");
                 eye.classList.add("fa-eye-slash");
+                btn.setAttribute("aria-pressed", "false");
+                btn.setAttribute("aria-label", "Mostrar senha");
             }
         }
     </script>

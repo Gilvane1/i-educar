@@ -3,11 +3,14 @@
 <head>
     <meta charset="utf-8">
     <link rel="shortcut icon" href="{{ url('favicon.ico') }}">
-    <title>@if(isset($title)) {!! html_entity_decode($title) !!} - @endif {{ html_entity_decode(config('legacy.app.entity.name')) }} - i-Educar</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="apple-touch-icon" href="{{ url('intranet/imagens/educora-icone-180.png') }}">
+    <title>@if(isset($title)) {!! html_entity_decode($title) !!} - @endif Educora</title>
 
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:400,600">
     <link rel="stylesheet" href="{{ Asset::get('intranet/styles/login.css') }}">
     <link rel="stylesheet" href="{{ Asset::get('intranet/styles/font-awesome.css') }}">
+    <link rel="stylesheet" href="{{ Asset::get('intranet/styles/tema-educora.css') }}">
 
     <!-- Google Tag Manager -->
     <script>
@@ -39,7 +42,7 @@
     @endif
 </head>
 
-<body>
+<body class="educora-login">
 
 <!-- Google Tag Manager (noscript) -->
 <noscript>
@@ -50,10 +53,12 @@
 <div id="main">
 
     <div>
-        <img alt="Logo" style="width: 150px" src="{{ config('legacy.config.ieducar_image') ?? url('intranet/imagens/brasao-republica.png') }}" >
+        <img class="educora-logo-login" alt="Educora" src="{{ config('legacy.config.ieducar_image') ?: url('intranet/imagens/educora-logo.png') }}">
     </div>
 
-    <h1>{{ config('legacy.config.ieducar_entity_name') }}</h1>
+    @if(config('legacy.config.ieducar_entity_name'))
+        <h1>{{ config('legacy.config.ieducar_entity_name') }}</h1>
+    @endif
 
     @if (session('status'))
         <output class="success">{{ session('status') }}</output>
@@ -64,12 +69,17 @@
     @endif
 
     <div id="login-form" class="box shadow">
+        <div class="educora-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="8" r="4" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </div>
         @yield('content')
     </div>
 
 </div>
 
 <div id="footer">
+    <p class="educora-copyright">&copy; {{ date('Y') }} Educora</p>
+
     <div>
         {!! config('legacy.config.ieducar_login_footer') !!}
     </div>
