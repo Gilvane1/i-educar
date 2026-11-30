@@ -34,7 +34,7 @@ class Spreadsheets
 
     public static function template(?array $only = null, array $rowsByCategory = [], bool $withExamples = true): string
     {
-        $book = new Spreadsheet();
+        $book = new Spreadsheet;
         $book->getProperties()->setCreator('Educora')->setTitle('Modelo Educora de importação');
 
         $info = $book->getActiveSheet();
@@ -52,7 +52,9 @@ class Spreadsheets
             '7. Escola na aba Vínculos: código INEP, código do i-Educar ou o código da aba Escolas.',
             '8. Importar telefone não ativa nenhum envio de WhatsApp.',
             '',
-            'Situação desta versão: Turmas e Matrículas são apenas conferidas (não gravadas). Cadastre-as no i-Educar.',
+            '9. Turmas: a planilha associa a turmas JÁ cadastradas no i-Educar (mesma escola, ano e nome). Não cria turmas.',
+            '10. Matrículas: cria matrícula em curso + enturmação só para quem ainda não tem matrícula em curso no ano.',
+            '    Transferência, remanejamento, abandono e outras situações: pela tela de matrícula do i-Educar.',
         ];
         foreach ($lines as $i => $text) {
             $info->setCellValueExplicit([1, $i + 1], $text, DataType::TYPE_STRING);
@@ -98,7 +100,7 @@ class Spreadsheets
 
     public static function pending(ImportBatch $batch): string
     {
-        $book = new Spreadsheet();
+        $book = new Spreadsheet;
         $sheet = $book->getActiveSheet();
         $sheet->setTitle('Pendências');
         $headers = ['Aba', 'Linha', 'Código', 'Situação', 'Campo', 'Motivo e orientação'];

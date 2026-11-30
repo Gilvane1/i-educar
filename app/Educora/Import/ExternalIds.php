@@ -13,9 +13,7 @@ class ExternalIds
 {
     public const TABLE = 'educora_external_ids';
 
-    public function __construct(private int $institutionId, private string $sourceSystem)
-    {
-    }
+    public function __construct(private int $institutionId, private string $sourceSystem) {}
 
     public function find(string $type, ?string $externalId): ?int
     {

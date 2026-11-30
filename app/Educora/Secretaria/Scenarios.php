@@ -18,9 +18,7 @@ class Scenarios
 
     private array $pdfs = [];
 
-    public function __construct(private $out)
-    {
-    }
+    public function __construct(private $out) {}
 
     public function run(): bool
     {

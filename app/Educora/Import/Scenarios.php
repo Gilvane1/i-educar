@@ -4,6 +4,8 @@ namespace App\Educora\Import;
 
 use App\Educora\Import\Models\ImportBatch;
 use App\Educora\Import\Models\ImportRow;
+use App\Jobs\Educora\ProcessImportBatch;
+use App\Models\LegacySchoolClass;
 use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,9 +26,7 @@ class Scenarios
     /** Sufixo só de letras, para os nomes não colidirem com dados já existentes no banco. */
     private string $sfx;
 
-    public function __construct(private $out)
-    {
-    }
+    public function __construct(private $out) {}
 
     /** Planilha fictícia usada nos testes e entregue como exemplo preenchido. */
     public static function fictitiousRows(array $schoolIds, string $sfx = ''): array
@@ -233,6 +233,70 @@ class Scenarios
         (new Writer(new Context($this->user), $batch8))->run();
         (new Writer(new Context($this->user), $batch8))->run(); // segunda execução (retomada)
         $this->check('Retomada/reinício do processamento não duplica', DB::table('cadastro.pessoa')->where('slug', Str::lower(Str::slug('Retomada Fictícia' . $sfx, ' ')))->count() === 1);
+
+        $this->registrationScenarios($sfx);
+    }
+
+    /** Turmas (associação) e matrículas (criação pelas rotinas oficiais). */
+    private function registrationScenarios(string $sfx): void
+    {
+        $classes = DB::table('pmieducar.turma as t')->join('pmieducar.serie as s', 's.cod_serie', '=', 't.ref_ref_cod_serie')
+            ->where('t.ano', 2026)->where('t.ativo', 1)->whereIn('t.ref_ref_cod_escola', (new Context($this->user))->allowedSchoolIds)
+            ->orderBy('t.cod_turma')->get(['t.cod_turma', 't.nm_turma', 't.ref_ref_cod_escola', 't.ref_ref_cod_serie', 's.nm_serie'])
+            ->filter(fn ($t) => LegacySchoolClass::query()->find($t->cod_turma)?->end_academic_year !== null)->values();
+        $t1 = $classes->first();
+        $t2 = $classes->first(fn ($t) => $t->ref_ref_cod_escola === $t1?->ref_ref_cod_escola && $t->cod_turma !== $t1->cod_turma);
+        if (!$t1 || !$t2) {
+            $this->check('Matrículas: há duas turmas de 2026 com ano letivo na mesma escola para testar', false);
+
+            return;
+        }
+        $school = (string) $t1->ref_ref_cod_escola;
+        $sheet = fn (array $mat) => Spreadsheets::template(['alunos', 'turmas', 'matriculas'], [
+            'alunos' => [['TESTE-MAT-01', 'Davi Matrícula Fictício' . $sfx, '05/04/2017', '', 'M', '']],
+            'turmas' => [
+                [$school, '2026', 'T-ORIG-A', $t1->nm_serie, $t1->nm_turma, 'Matutino'],
+                [$school, '2026', 'T-ORIG-B', $t2->nm_serie, $t2->nm_turma, 'Matutino'],
+                [$school, '2026', 'T-INEXISTENTE', '1º ano', 'Turma Que Não Existe ' . $sfx, 'Matutino'],
+            ],
+            'matriculas' => $mat,
+        ], false);
+
+        $b1 = $this->batch($sheet([
+            ['TESTE-MAT-01', $school, '2026', 'T-ORIG-A', 'MAT-0001' . $sfx, 'cursando', '20/02/2026'],
+            ['TESTE-MAT-99', $school, '2026', 'T-ORIG-A', 'MAT-0099' . $sfx, 'transferido', ''],
+        ]), 'xlsx');
+        (new Analyzer(new Context($this->user), $b1))->run();
+        $mat = $this->row($b1, 'matriculas', null, 2);
+        $this->check('Matrículas (prévia): turma existente associada, turma inexistente vira pendência com orientação',
+            $this->row($b1, 'turmas', null, 2)->action === 'update' && $this->row($b1, 'turmas', null, 4)->action === 'invalid'
+            && str_contains(json_encode($this->row($b1, 'turmas', null, 4)->messages, JSON_UNESCAPED_UNICODE), 'não cria turmas'));
+        $this->check('Matrículas (prévia): aluno novo + turma da aba Turmas = criar matrícula', $mat->action === 'create');
+        $this->check('Matrículas (prévia): situação "transferido" não é criada pela planilha', $this->row($b1, 'matriculas', null, 3)->action === 'invalid');
+        $this->check('Matrículas (prévia): nada gravado antes da confirmação', DB::table('cadastro.pessoa')->where('nome', 'Davi Matrícula Fictício' . $sfx)->doesntExist());
+
+        $this->confirm($b1->fresh(), true);
+        $person = DB::table('cadastro.pessoa')->where('nome', 'Davi Matrícula Fictício' . $sfx)->value('idpes');
+        $regs = DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')
+            ->where('a.ref_idpes', $person)->where('m.ativo', 1)->get(['m.cod_matricula', 'm.aprovado', 'm.ano', 'm.ref_ref_cod_serie', 'm.data_matricula']);
+        $enr = $regs->count() === 1 ? DB::table('pmieducar.matricula_turma')->where('ref_cod_matricula', $regs[0]->cod_matricula)->where('ativo', 1)->get() : collect();
+        $this->check('Matrículas (gravação): uma matrícula em curso, na série da turma, com a data de ingresso',
+            $regs->count() === 1 && (int) $regs[0]->aprovado === 3 && (int) $regs[0]->ref_ref_cod_serie === (int) $t1->ref_ref_cod_serie && str_starts_with((string) $regs[0]->data_matricula, '2026-02-20'));
+        $this->check('Matrículas (gravação): enturmação ativa na turma indicada', $enr->count() === 1 && (int) $enr[0]->ref_cod_turma === (int) $t1->cod_turma);
+
+        $b2 = $this->batch($sheet([['TESTE-MAT-01', $school, '2026', 'T-ORIG-A', 'MAT-0001' . $sfx, 'cursando', '20/02/2026']]), 'xlsx', 'outra-copia.xlsx');
+        (new Analyzer(new Context($this->user), $b2))->run();
+        $this->confirm($b2->fresh(), true);
+        $this->check('Matrículas (reimportação): sem alteração e sem duplicar matrícula/enturmação',
+            $this->row($b2, 'matriculas', null, 2)->action === 'unchanged'
+            && DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')->where('a.ref_idpes', $person)->count() === 1
+            && DB::table('pmieducar.matricula_turma')->where('ref_cod_matricula', $regs[0]->cod_matricula ?? 0)->count() === 1);
+
+        $b3 = $this->batch($sheet([['TESTE-MAT-01', $school, '2026', 'T-ORIG-B', 'MAT-0002' . $sfx, '', '']]), 'xlsx', 'remanejar.xlsx');
+        (new Analyzer(new Context($this->user), $b3))->run();
+        $r3 = $this->row($b3, 'matriculas', null, 2);
+        $this->check('Matrículas: mesma pessoa em outra turma no mesmo ano = pendência (remanejamento pela tela)',
+            $r3->action === 'invalid' && str_contains(json_encode($r3->messages, JSON_UNESCAPED_UNICODE), 'Remanejamento'));
     }
 
     private function batch(string $content, string $ext, ?string $name = null, string $source = 'cenario-educora', ?string $category = null): ImportBatch
@@ -255,7 +319,7 @@ class Scenarios
     private function confirm(ImportBatch $batch, bool $onlyValid): void
     {
         $batch->update(['status' => 'processing', 'only_valid' => $onlyValid, 'confirmed_by' => $this->user->getKey(), 'confirmed_at' => now()]);
-        (new \App\Jobs\Educora\ProcessImportBatch($batch->id))->handle();
+        (new ProcessImportBatch($batch->id))->handle();
     }
 
     private function row(ImportBatch $batch, string $category, ?string $code, ?int $rowNumber = null): ImportRow

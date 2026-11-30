@@ -98,7 +98,7 @@ class Renderer
 
     public static function pdf(string $html): string
     {
-        $options = new Options();
+        $options = new Options;
         $options->set('defaultFont', 'DejaVu Sans');
         $options->set('isRemoteEnabled', false);   // nenhum recurso externo é buscado
         $options->set('isPhpEnabled', false);       // nunca executar código embutido (a paginação usa a API do canvas)

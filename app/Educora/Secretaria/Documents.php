@@ -20,9 +20,7 @@ class Documents
         'canceled' => 'Cancelado', 'replaced' => 'Substituído',
     ];
 
-    public function __construct(private Context $ctx, private int $userId, private bool $restricted)
-    {
-    }
+    public function __construct(private Context $ctx, private int $userId, private bool $restricted) {}
 
     // ------------------------------------------------------------------ acesso
 

@@ -3,7 +3,9 @@
 namespace App\Educora\Import;
 
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use RuntimeException;
 
@@ -36,7 +38,7 @@ class FileReader
 
     private function guardXlsx(string $path, $reader): void
     {
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($path) !== true) {
             throw new RuntimeException('Arquivo Excel inválido ou corrompido.');
         }
@@ -62,15 +64,14 @@ class FileReader
         $this->guardXlsx($path, $reader);
         $reader->setReadDataOnly(false); // precisamos do formato para reconhecer datas
         // Lê somente as linhas e colunas permitidas (o restante nem é carregado na memória).
-        $reader->setReadFilter(new class (self::MAX_ROWS_PER_SHEET + 1, self::MAX_COLUMNS) implements \PhpOffice\PhpSpreadsheet\Reader\IReadFilter {
-            public function __construct(private int $maxRow, private int $maxCol)
-            {
-            }
+        $reader->setReadFilter(new class(self::MAX_ROWS_PER_SHEET + 1, self::MAX_COLUMNS) implements IReadFilter
+        {
+            public function __construct(private int $maxRow, private int $maxCol) {}
 
             public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
             {
                 return $row <= $this->maxRow
-                    && \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($columnAddress) <= $this->maxCol;
+                    && Coordinate::columnIndexFromString($columnAddress) <= $this->maxCol;
             }
         });
         $spreadsheet = $reader->load($path);
@@ -83,7 +84,7 @@ class FileReader
             }
             $highestRow = min($worksheet->getHighestDataRow(), self::MAX_ROWS_PER_SHEET + 1);
             $highestCol = min(
-                \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($worksheet->getHighestDataColumn()),
+                Coordinate::columnIndexFromString($worksheet->getHighestDataColumn()),
                 self::MAX_COLUMNS
             );
             if ($highestRow < 1) {
@@ -173,6 +174,7 @@ class FileReader
             $data = array_slice(array_map(fn ($v) => trim((string) $v), $data), 0, self::MAX_COLUMNS);
             if ($headers === null) {
                 $headers = $data;
+
                 continue;
             }
             if (count($rows) >= self::MAX_ROWS_PER_SHEET) {

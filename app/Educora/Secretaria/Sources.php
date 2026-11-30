@@ -3,6 +3,7 @@
 namespace App\Educora\Secretaria;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** Dados vindos do i-Educar. Nada é inventado: o que faltar volta vazio e vira pendência. */
 class Sources
@@ -101,7 +102,7 @@ class Sources
         if ($digits !== '' && $digits === trim($term)) {
             $q->where(fn ($w) => $w->where('m.cod_matricula', (int) $digits)->orWhere('a.cod_aluno', (int) $digits));
         } else {
-            $q->where('p.slug', 'ilike', '%' . mb_strtolower(\Illuminate\Support\Str::slug($term, ' ')) . '%');
+            $q->where('p.slug', 'ilike', '%' . mb_strtolower(Str::slug($term, ' ')) . '%');
         }
 
         return $q->orderByDesc('m.ano')->orderBy('p.nome')->limit($limit)

@@ -90,8 +90,8 @@ class Fields
         'turmas' => [
             'label' => 'Turmas',
             'sheet' => 'Turmas',
-            'writable' => false,
-            'help' => 'Validação e associação a turmas existentes. A criação de turmas por planilha ainda não está disponível: cadastre-as no i-Educar.',
+            'writable' => true,
+            'help' => 'Associa cada turma da planilha a uma turma já cadastrada no i-Educar (mesma escola, ano e nome). Não cria turmas: cadastre-as no i-Educar.',
             'fields' => [
                 'codigo_escola' => ['Código da escola', true, ['codigo escola', 'escola']],
                 'ano' => ['Ano letivo', true, ['ano', 'ano letivo']],
@@ -104,8 +104,8 @@ class Fields
         'matriculas' => [
             'label' => 'Matrículas',
             'sheet' => 'Matrículas',
-            'writable' => false,
-            'help' => 'Validação das matrículas. A gravação por planilha ainda não está disponível nesta versão: a matrícula segue as regras do i-Educar e deve ser feita pela tela de matrícula.',
+            'writable' => true,
+            'help' => 'Cria matrícula em curso e enturmação para alunos sem matrícula em curso no ano (regras do i-Educar: ano letivo e vaga). Transferência, remanejamento e outras situações: pela tela de matrícula.',
             'fields' => [
                 'codigo_aluno' => ['Código do aluno', true, ['codigo aluno', 'aluno']],
                 'codigo_escola' => ['Escola', true, ['escola', 'codigo escola']],
@@ -119,7 +119,7 @@ class Fields
     ];
 
     /** Ordem de processamento (dependências primeiro). */
-    public const ORDER = ['escolas', 'profissionais', 'vinculos', 'alunos', 'responsaveis', 'turmas', 'matriculas'];
+    public const ORDER = ['escolas', 'profissionais', 'vinculos', 'alunos', 'turmas', 'matriculas', 'responsaveis'];
 
     public static function category(string $key): array
     {

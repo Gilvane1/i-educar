@@ -4,6 +4,7 @@ namespace App\Educora\Import;
 
 use App\Educora\Import\Models\ImportBatch;
 use App\Educora\Import\Models\ImportRow;
+use App\Models\LegacySchoolClass;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -23,6 +24,8 @@ class Analyzer
         'alunos' => 'pessoa_aluno',
         'vinculos' => 'vinculo',
         'responsaveis' => 'pessoa_responsavel',
+        'turmas' => 'turma',
+        'matriculas' => 'matricula',
     ];
 
     /** Códigos já vistos neste arquivo (para apontar repetição): tipo => código => nº da linha. */
@@ -41,7 +44,7 @@ class Analyzer
     /** Lê o arquivo e devolve abas, cabeçalhos e o tipo de dado reconhecido de cada aba. */
     public static function inspect(ImportBatch $batch): array
     {
-        $parsed = (new FileReader())->read(Storage::disk('educora_private')->path($batch->file_path), pathinfo($batch->file_path, PATHINFO_EXTENSION));
+        $parsed = (new FileReader)->read(Storage::disk('educora_private')->path($batch->file_path), pathinfo($batch->file_path, PATHINFO_EXTENSION));
         $sheets = [];
         foreach ($parsed['sheets'] as $name => $sheet) {
             $category = $batch->kind === 'csv' ? $batch->category : Fields::categoryForSheet($name);
@@ -59,7 +62,7 @@ class Analyzer
 
     public function run(): array
     {
-        $parsed = (new FileReader())->read(Storage::disk('educora_private')->path($this->batch->file_path), pathinfo($this->batch->file_path, PATHINFO_EXTENSION));
+        $parsed = (new FileReader)->read(Storage::disk('educora_private')->path($this->batch->file_path), pathinfo($this->batch->file_path, PATHINFO_EXTENSION));
         $sheetsByCategory = [];
         foreach ($parsed['sheets'] as $name => $sheet) {
             $category = $this->batch->sheets[$name]['category'] ?? null;
@@ -164,6 +167,8 @@ class Analyzer
             'alunos' => $this->person($row, $raw, 'pessoa_aluno'),
             'vinculos' => $this->bond($row, $raw),
             'responsaveis' => $this->guardian($row, $raw),
+            'turmas' => $this->schoolClass($row, $raw),
+            'matriculas' => $this->registration($row, $raw),
             default => $this->unsupported($row, $raw, $category),
         };
 
@@ -368,6 +373,7 @@ class Analyzer
         if ($rows->isEmpty()) {
             return [];
         }
+
         // Sem data de nascimento no arquivo e com homônimo: revisar. Com data diferente: cadastro novo (só aviso).
         return $rows->map(fn ($r) => $this->candidate((int) $r->idpes, $data['data_nascimento'] ? 'mesmo nome e nascimento' : 'mesmo nome'))->all();
     }
@@ -600,6 +606,194 @@ class Analyzer
         $personRow['external_id'] = Values::code($raw['codigo_responsavel'] ?? null);
 
         return $personRow;
+    }
+
+    // ------------------------------------------------------------------ turmas e matrículas
+
+    /** Escola pelo código da aba Escolas, INEP, código do i-Educar ou nome; confere permissão. */
+    private function resolveSchool(array &$row, ?string $value, string $label): ?int
+    {
+        $value = Values::code($value);
+        if (!$value) {
+            return null;
+        }
+        $fileSchool = $this->final['escola'][$value] ?? null;
+        $schoolId = $fileSchool['target_id'] ?? $this->ids->find('escola', $value) ?? $this->ctx->findSchool($value);
+        if (!$schoolId) {
+            $this->err($row, $label, "a escola \"{$value}\" não foi encontrada. Use o código INEP, o código do i-Educar ou o código da aba Escolas.");
+
+            return null;
+        }
+        if (!$this->ctx->canUseSchool((int) $schoolId)) {
+            $this->err($row, $label, "você não tem permissão para operar a escola \"{$this->ctx->schoolName((int) $schoolId)}\" nesta importação.");
+
+            return null;
+        }
+
+        return (int) $schoolId;
+    }
+
+    private static function classKey(int $schoolId, int $year, string $code): string
+    {
+        return mb_substr("{$schoolId}|{$year}|{$code}", 0, 80);
+    }
+
+    /**
+     * Turmas: associa o código de origem a uma turma JÁ cadastrada no i-Educar (mesma escola, ano e nome).
+     * Criar turma exige curso, série, turno, regra e componentes: continua pela tela de turmas.
+     */
+    private function schoolClass(array $row, array $raw): array
+    {
+        $code = Values::code($raw['codigo_turma'] ?? null);
+        $schoolId = $this->resolveSchool($row, $raw['codigo_escola'] ?? null, 'Código da escola');
+        [$year, $msg] = Values::integer($raw['ano'] ?? null, 2000, (int) date('Y') + 1);
+        if ($msg) {
+            $this->err($row, 'Ano letivo', $msg . '.');
+        }
+        $name = Values::text($raw['nome'] ?? null);
+        $row['data'] = ['codigo_turma' => $code, 'school_id' => $schoolId, 'ano' => $year, 'nome' => $name,
+            'serie' => Values::text($raw['serie'] ?? null), 'turno' => Values::text($raw['turno'] ?? null)];
+        if ($this->hasError($row) || !$schoolId || !$year || !$code) {
+            return $row;
+        }
+        $row['external_id'] = self::classKey($schoolId, $year, $code);
+        $this->remember($row, 'turma', $row['external_id']);
+
+        $found = DB::table('pmieducar.turma as t')->join('pmieducar.serie as s', 's.cod_serie', '=', 't.ref_ref_cod_serie')
+            ->where('t.ref_ref_cod_escola', $schoolId)->where('t.ano', $year)->where('t.ativo', 1)
+            ->get(['t.cod_turma', 't.nm_turma', 's.nm_serie'])
+            ->filter(fn ($t) => Values::key($t->nm_turma) === Values::key($name));
+        if ($found->count() > 1) {
+            $this->err($row, 'Nome da turma', "há mais de uma turma \"{$name}\" em {$year} nesta escola. Deixe os nomes distintos no i-Educar.");
+
+            return $row;
+        }
+        $turma = $found->first();
+        if (!$turma) {
+            $this->err($row, 'Nome da turma', "a turma \"{$name}\" ({$year}) não existe nesta escola no i-Educar. Cadastre-a em Escola > Cadastros > Turmas (a planilha não cria turmas) ou corrija o nome.");
+
+            return $row;
+        }
+        if ($row['data']['serie'] && !str_contains(Values::key($turma->nm_serie), Values::key($row['data']['serie']))
+            && !str_contains(Values::key($row['data']['serie']), Values::key($turma->nm_serie))) {
+            $this->warn($row, 'Etapa/série', "no i-Educar a turma é da série \"{$turma->nm_serie}\"; vale o cadastro do i-Educar");
+        }
+        $row['target_id'] = (int) $turma->cod_turma;
+        $row['data']['turma_id'] = (int) $turma->cod_turma;
+        $current = $this->ids->find('turma', $row['external_id']);
+        if ($current === (int) $turma->cod_turma) {
+            $row['action'] = 'unchanged';
+        } else {
+            $row['action'] = 'update';
+            $row['changes']['associação'] = [$current, "turma {$turma->nm_turma} ({$turma->nm_serie})"];
+        }
+
+        return $row;
+    }
+
+    /**
+     * Matrículas: cria matrícula + enturmação somente quando o aluno ainda NÃO tem matrícula em curso no ano.
+     * Transferência, remanejamento, abandono e outras situações seguem pela tela (têm regras próprias).
+     */
+    private function registration(array $row, array $raw): array
+    {
+        $studentCode = Values::code($raw['codigo_aluno'] ?? null);
+        $schoolId = $this->resolveSchool($row, $raw['codigo_escola'] ?? null, 'Escola');
+        [$year, $msg] = Values::integer($raw['ano'] ?? null, 2000, (int) date('Y') + 1);
+        if ($msg) {
+            $this->err($row, 'Ano letivo', $msg . '.');
+        }
+        [$date, $msg] = Values::date($raw['data_ingresso'] ?? null);
+        if ($msg) {
+            $this->err($row, 'Data de ingresso', $msg . '.');
+        }
+        $situation = Values::key(Values::text($raw['situacao'] ?? null));
+        if ($situation !== '' && !in_array($situation, ['cursando', 'em andamento', 'andamento', 'ativa', 'ativo', 'matriculado', 'matriculada', 'regular'], true)) {
+            $this->err($row, 'Situação', 'a planilha só cria matrícula em curso. Transferência, abandono, conclusão e outras situações devem ser registradas pela tela de matrícula.');
+        }
+        $classCode = Values::code($raw['turma'] ?? null);
+        $number = Values::code($raw['numero_matricula'] ?? null);
+        $row['data'] = ['codigo_aluno' => $studentCode, 'school_id' => $schoolId, 'ano' => $year, 'turma' => $classCode,
+            'numero_matricula' => $number, 'data_ingresso' => $date];
+
+        // Aluno: no próprio arquivo ou já importado antes.
+        $personId = $this->ids->find('pessoa_aluno', $studentCode);
+        $fileStudent = $studentCode ? ($this->final['pessoa_aluno'][$studentCode] ?? null) : null;
+        if ($fileStudent && in_array($fileStudent['action'], ['invalid', 'review', 'example'], true)) {
+            $this->err($row, 'Código do aluno', "depende da linha {$fileStudent['row_number']} da aba Alunos, que está pendente.");
+        } elseif (!$fileStudent && !$personId && $studentCode) {
+            $this->err($row, 'Código do aluno', "o aluno \"{$studentCode}\" não está na aba Alunos nem foi importado antes. Importe o aluno primeiro.");
+        }
+        $personId ??= $fileStudent['target_id'] ?? null;
+
+        // Turma: código da aba Turmas (mesma escola e ano) ou código da turma no i-Educar.
+        $classId = null;
+        if ($schoolId && $year && $classCode) {
+            $key = self::classKey($schoolId, $year, $classCode);
+            $fileClass = $this->final['turma'][$key] ?? null;
+            if ($fileClass && $fileClass['action'] === 'invalid') {
+                $this->err($row, 'Turma', "depende da linha {$fileClass['row_number']} da aba Turmas, que tem erro.");
+            }
+            $classId = $fileClass['target_id'] ?? $this->ids->find('turma', $key);
+            if (!$classId && ctype_digit($classCode)) {
+                $classId = DB::table('pmieducar.turma')->where('cod_turma', (int) $classCode)->where('ref_ref_cod_escola', $schoolId)
+                    ->where('ano', $year)->where('ativo', 1)->value('cod_turma');
+            }
+            if (!$classId && !$fileClass) {
+                $this->err($row, 'Turma', "a turma \"{$classCode}\" não foi encontrada nesta escola em {$year}. Inclua-a na aba Turmas ou use o código da turma no i-Educar.");
+            }
+        }
+        $row['data']['turma_id'] = $classId ? (int) $classId : null;
+        $row['external_id'] = mb_substr($number ?: "{$studentCode}|{$year}", 0, 80);
+        $this->remember($row, 'matricula', $row['external_id']);
+        if ($this->hasError($row) || !$classId) {
+            return $row;
+        }
+
+        $class = DB::table('pmieducar.turma as t')->join('pmieducar.serie as s', 's.cod_serie', '=', 't.ref_ref_cod_serie')
+            ->where('t.cod_turma', $classId)->first(['t.cod_turma', 't.nm_turma', 't.ref_cod_curso', 't.ref_ref_cod_serie', 's.nm_serie']);
+        $row['data'] += ['curso_id' => (int) $class->ref_cod_curso, 'serie_id' => (int) $class->ref_ref_cod_serie, 'turma_nome' => $class->nm_turma];
+
+        // Datas do ano letivo da turma (mesma regra da tela de matrícula).
+        $date ??= date('Y-m-d');
+        $row['data']['data_ingresso'] = $date;
+        $schoolClass = LegacySchoolClass::query()->find($classId);
+        $begin = $schoolClass?->begin_academic_year?->format('Y-m-d');
+        $end = $schoolClass?->end_academic_year?->format('Y-m-d');
+        if (!$end) {
+            $this->err($row, 'Turma', 'o ano letivo desta turma/escola não tem data de término definida no i-Educar.');
+        } elseif ($date > $end) {
+            $this->err($row, 'Data de ingresso', 'a data é posterior ao fim do ano letivo da turma (' . date('d/m/Y', strtotime($end)) . ').');
+        } elseif ($begin && $date < $begin) {
+            $this->warn($row, 'Data de ingresso', 'anterior ao início do ano letivo: será usada a data de início (' . date('d/m/Y', strtotime($begin)) . ').');
+            $row['data']['data_ingresso'] = $begin;
+        }
+        if ($this->hasError($row)) {
+            return $row;
+        }
+
+        // Matrícula em curso já existente no ano: mesma turma = sem alteração; outra = pela tela.
+        if ($personId) {
+            $existing = DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')
+                ->leftJoin('pmieducar.matricula_turma as mt', fn ($j) => $j->on('mt.ref_cod_matricula', '=', 'm.cod_matricula')->where('mt.ativo', 1))
+                ->where('a.ref_idpes', $personId)->where('m.ano', $year)->where('m.ativo', 1)->where('m.aprovado', 3)
+                ->first(['m.cod_matricula', 'm.ref_ref_cod_escola', 'mt.ref_cod_turma']);
+            if ($existing) {
+                if ((int) $existing->ref_cod_turma === (int) $classId) {
+                    $row['action'] = 'unchanged';
+                    $row['target_id'] = (int) $existing->cod_matricula;
+                } else {
+                    $where = (int) $existing->ref_ref_cod_escola === $schoolId ? 'em outra turma desta escola' : "na escola \"{$this->ctx->schoolName((int) $existing->ref_ref_cod_escola)}\"";
+                    $this->err($row, 'Turma', "o aluno já tem matrícula em curso {$where} em {$year}. Remanejamento e transferência devem ser feitos pela tela de matrícula.");
+                }
+
+                return $row;
+            }
+        }
+        $row['action'] = 'create';
+        $row['changes']['Matrícula'] = [null, "{$class->nm_serie} — turma {$class->nm_turma} ({$year}), ingresso " . date('d/m/Y', strtotime($row['data']['data_ingresso']))];
+
+        return $row;
     }
 
     // ------------------------------------------------------------------ não gravados

@@ -4,14 +4,19 @@ namespace App\Educora\Import;
 
 use App\Educora\Import\Models\ImportBatch;
 use App\Educora\Import\Models\ImportRow;
+use App\Models\Employee;
 use App\Models\EmployeeAllocation;
 use App\Models\LegacyBondType;
 use App\Models\LegacyEmployeeRole;
 use App\Models\LegacyIndividual;
 use App\Models\LegacyPerson;
 use App\Models\LegacyPhone;
+use App\Models\LegacyRegistration;
 use App\Models\LegacyRole;
+use App\Models\LegacySchoolClass;
 use App\Models\LegacyStudent;
+use App\Services\EnrollmentService;
+use App_Model_MatriculaSituacao;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -85,6 +90,8 @@ class Writer
             'alunos' => $this->writePerson($row, 'pessoa_aluno'),
             'vinculos' => $this->writeBond($row),
             'responsaveis' => $this->writeGuardian($row),
+            'turmas' => $this->ids->link('turma', $row->external_id, (int) $d['turma_id'], $this->batch->id),
+            'matriculas' => $this->writeRegistration($row),
         };
     }
 
@@ -195,7 +202,7 @@ class Writer
         $exists = DB::table('pmieducar.servidor')->where('cod_servidor', $personId)->where('ref_cod_instituicao', $this->ctx->institutionId)->exists();
         if (!$exists) {
             // Cadastro administrativo do servidor: NÃO cria conta de acesso (portal.funcionario).
-            $employee = new \App\Models\Employee();
+            $employee = new Employee;
             $employee->forceFill([
                 'cod_servidor' => $personId, 'ref_cod_instituicao' => $this->ctx->institutionId,
                 'carga_horaria' => 0, 'ativo' => 1,
@@ -224,7 +231,7 @@ class Writer
             if (!$this->ctx->canManageNetwork) {
                 throw new \RuntimeException("função {$d['funcao']} inexistente");
             }
-            $role = new LegacyRole();
+            $role = new LegacyRole;
             $role->forceFill([
                 'nm_funcao' => mb_substr($d['funcao'], 0, 255), 'abreviatura' => mb_substr($d['funcao'], 0, 30),
                 'professor' => str_contains(Values::key($d['funcao']), 'professor') ? 1 : 0, 'ativo' => 1,
@@ -283,6 +290,67 @@ class Writer
             ->where('external_id', $code)->first();
 
         return $row?->data['matricula_funcional'] ?? null;
+    }
+
+    // ------------------------------------------------------------------ matrícula
+
+    /**
+     * Matrícula em curso + enturmação pelas rotinas oficiais do i-Educar (as mesmas da tela):
+     * clsPmieducarMatricula::cadastra() e EnrollmentService::enroll() (vaga, datas do ano letivo).
+     * Antes de gravar, confere de novo (com trava) que o aluno não tem matrícula em curso no ano.
+     */
+    private function writeRegistration(ImportRow $row): int
+    {
+        $d = $row->data;
+        if ($row->action === 'unchanged' && $row->target_id) {
+            return (int) $row->target_id;
+        }
+        $personId = $this->ids->find('pessoa_aluno', $d['codigo_aluno']);
+        if (!$personId) {
+            throw new \RuntimeException("o aluno {$d['codigo_aluno']} ainda não foi gravado");
+        }
+        if (!in_array((int) $d['school_id'], $this->ctx->allowedSchoolIds, true)) {
+            throw new \RuntimeException('escola fora do seu perfil');
+        }
+        $student = LegacyStudent::query()->where('ref_idpes', $personId)->lockForUpdate()->firstOrFail();
+        $class = LegacySchoolClass::query()->findOrFail((int) $d['turma_id']);
+        if ((int) $class->ref_ref_cod_escola !== (int) $d['school_id'] || (int) $class->ano !== (int) $d['ano']) {
+            throw new \RuntimeException('a turma não pertence à escola/ano da linha');
+        }
+        $active = LegacyRegistration::query()->where('ref_cod_aluno', $student->getKey())->where('ano', $d['ano'])
+            ->where('ativo', 1)->where('aprovado', App_Model_MatriculaSituacao::EM_ANDAMENTO)->first();
+        if ($active) {
+            if ($active->enrollments()->where('ativo', 1)->where('ref_cod_turma', $class->getKey())->exists()) {
+                return (int) $active->getKey();
+            }
+            throw new \RuntimeException('o aluno já tem matrícula em curso neste ano; remanejamento/transferência pela tela de matrícula');
+        }
+
+        $legacy = new \clsPmieducarMatricula(
+            ref_ref_cod_escola: (int) $class->ref_ref_cod_escola,
+            ref_ref_cod_serie: (int) $class->ref_ref_cod_serie,
+            ref_usuario_cad: (int) $this->ctx->user->getKey(),
+            ref_cod_aluno: (int) $student->getKey(),
+            aprovado: App_Model_MatriculaSituacao::EM_ANDAMENTO,
+            ativo: 1,
+            ano: (int) $d['ano'],
+            ultima_matricula: 1,
+            ref_cod_curso: (int) $class->ref_cod_curso,
+            data_matricula: $d['data_ingresso'],
+        );
+        $registrationId = $legacy->cadastra();
+        if (!$registrationId) {
+            throw new \RuntimeException('o i-Educar recusou a matrícula');
+        }
+        $registration = LegacyRegistration::query()->findOrFail($registrationId);
+        (new EnrollmentService($this->ctx->user))->enroll($registration, $class, new \DateTime($d['data_ingresso']));
+
+        $linked = $this->ids->link('matricula', $row->external_id, (int) $registrationId, $this->batch->id);
+        if ($linked !== (int) $registrationId) {
+            throw new \RuntimeException("o número de matrícula {$row->external_id} já está ligado a outra matrícula");
+        }
+
+        return (int) $registrationId;
     }
 
     // ------------------------------------------------------------------ responsável

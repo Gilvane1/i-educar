@@ -24,7 +24,8 @@ Menu: **Configurações → Ferramentas → Importação de dados** (endereço `
 | Vínculos | lotação (servidor_alocacao) + função | uma linha por escola/função; funções e categorias novas são criadas pela gestão municipal |
 | Alunos | pessoa + aluno | |
 | Responsáveis | pessoa + vínculo mãe/pai/responsável do aluno | telefone importado **não** ativa envio |
-| Turmas, Matrículas | **somente conferência** | cadastre no i-Educar (regras de matrícula do sistema) |
+| Turmas | associação a turma **já cadastrada** (escola + ano + nome) | não cria turma: cadastre no i-Educar |
+| Matrículas | **cria** matrícula em curso + enturmação (rotinas oficiais: ano letivo, vaga) | só para aluno sem matrícula em curso no ano; transferência/remanejamento pela tela |
 
 PDF: extração ainda não disponível (sem leitor de PDF/OCR local nesta instalação). Use o modelo Excel.
 Nenhum documento é enviado a serviço externo.
@@ -55,6 +56,6 @@ docker compose exec php php artisan educora:importacao modelo-ficticio --destino
 
 ## Pendências conhecidas
 
-- Gravação de **turmas e matrículas** por planilha (exige regras de matrícula/enturmação do i-Educar).
+- **Criação de turmas** por planilha (exige curso, série, turno, regra e componentes) e transferência/remanejamento por planilha.
 - Extração de **PDF** (precisa de ferramenta local de leitura de PDF/OCR).
 - O processamento roda na hora (fila `sync` no `.env`); em servidor com muitos dados, usar `QUEUE_CONNECTION=redis` com o Horizon.

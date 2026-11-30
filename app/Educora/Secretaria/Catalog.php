@@ -2,6 +2,8 @@
 
 namespace App\Educora\Secretaria;
 
+use iEducar\Community\Reports\Providers\ReportsServiceProvider;
+
 /**
  * Catálogo dos 16 documentos. Campos "auto" vêm do i-Educar (não são redigitados);
  * campos "manual" são preenchidos no formulário. {{campo}} no texto é substituído na emissão.
@@ -41,9 +43,9 @@ class Catalog
                     'finalidade_atendimento' => $t('Finalidade do atendimento', true) + ['variants' => ['comparecimento']],
                 ],
                 'body' => [
-                    'matricula' => "Declaramos, para os devidos fins, que {{nome_aluno}}, nascido(a) em {{data_nascimento}}, está regularmente matriculado(a) nesta unidade escolar no ano letivo de {{ano_letivo}}, cursando {{serie}}, turma {{turma}}, turno {{turno}}, sob a matrícula nº {{matricula}}.{{finalidade_frase}}",
-                    'frequencia' => "Declaramos, para os devidos fins, que {{nome_aluno}}, matrícula nº {{matricula}}, cursando {{serie}}, turma {{turma}}, no ano letivo de {{ano_letivo}}, registrou frequência de {{frequencia_percentual}} no período de {{periodo_inicio}} a {{periodo_fim}}, conforme registros consolidados desta unidade escolar.{{finalidade_frase}}",
-                    'comparecimento' => "Declaramos que {{nome_comparecente}} compareceu a esta unidade escolar em {{data_atendimento}}, das {{horario_inicio}} às {{horario_fim}}, para {{finalidade_atendimento}}, referente ao(à) aluno(a) {{nome_aluno}}, matrícula nº {{matricula}}.",
+                    'matricula' => 'Declaramos, para os devidos fins, que {{nome_aluno}}, nascido(a) em {{data_nascimento}}, está regularmente matriculado(a) nesta unidade escolar no ano letivo de {{ano_letivo}}, cursando {{serie}}, turma {{turma}}, turno {{turno}}, sob a matrícula nº {{matricula}}.{{finalidade_frase}}',
+                    'frequencia' => 'Declaramos, para os devidos fins, que {{nome_aluno}}, matrícula nº {{matricula}}, cursando {{serie}}, turma {{turma}}, no ano letivo de {{ano_letivo}}, registrou frequência de {{frequencia_percentual}} no período de {{periodo_inicio}} a {{periodo_fim}}, conforme registros consolidados desta unidade escolar.{{finalidade_frase}}',
+                    'comparecimento' => 'Declaramos que {{nome_comparecente}} compareceu a esta unidade escolar em {{data_atendimento}}, das {{horario_inicio}} às {{horario_fim}}, para {{finalidade_atendimento}}, referente ao(à) aluno(a) {{nome_aluno}}, matrícula nº {{matricula}}.',
                 ],
             ],
             'oficio' => [
@@ -197,7 +199,7 @@ class Catalog
     /** Pacote oficial de relatórios (portabilis/i-educar-reports-package) instalado e ligado. */
     public static function officialReportsInstalled(): bool
     {
-        return class_exists(\iEducar\Community\Reports\Providers\ReportsServiceProvider::class)
+        return class_exists(ReportsServiceProvider::class)
             && is_dir(base_path('ieducar/modules/Reports'));
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Educora\Portaria;
 
+use App\Educora\Birthdays\Settings;
 use App\Educora\Import\Context;
 use App\Educora\Secretaria\Sources;
 use App\Educora\WhatsApp\WApiClient;
@@ -15,9 +16,7 @@ class Scenarios
 {
     private array $results = [];
 
-    public function __construct(private $out)
-    {
-    }
+    public function __construct(private $out) {}
 
     public function run(): bool
     {
@@ -80,7 +79,7 @@ class Scenarios
         // Configuração: avisos de entrada e saída; produção autorizada (com W-API falsa).
         DB::table('educora_gate_settings')->insert(['institution_id' => $ctx->institutionId, 'school_id' => $school, 'notify_entry' => true, 'notify_exit' => true, 'created_at' => now(), 'updated_at' => now()]);
         config(['educora.whatsapp.mode' => 'production']);
-        \App\Educora\Birthdays\Settings::saveNetwork($ctx->institutionId, ['production_authorized_by' => $uid, 'production_authorized_at' => now()], $uid);
+        Settings::saveNetwork($ctx->institutionId, ['production_authorized_by' => $uid, 'production_authorized_at' => now()], $uid);
         $people = fn ($kind, $name, $phone = null, $extra = []) => DB::table('educora_pickup_people')->insertGetId($extra + [
             'institution_id' => $ctx->institutionId, 'student_person_id' => $student, 'kind' => $kind, 'name' => $name, 'phone' => $phone,
             'created_by' => $uid, 'created_at' => now(), 'updated_at' => now()]);
@@ -90,7 +89,8 @@ class Scenarios
         $people('emergencia', 'Vizinha Fictícia', '5511988887003');
         $tia = $people('retirada', 'Tia Fictícia', null, ['relation' => 'tia', 'document_hint' => '1234']);
 
-        $client = new class extends WApiClient {
+        $client = new class extends WApiClient
+        {
             public array $calls = [];
 
             public bool $down = false;
