@@ -20,7 +20,9 @@
                 <strong>{{ $t['code'] }}. {{ $t['name'] }}</strong><br>
                 <small>Para: {{ $t['recipient'] }} · Emite: {{ $t['issuer'] }}</small><br>
                 @if(!empty($t['variants']))<small>Variantes: {{ implode(', ', $t['variants']) }}</small><br>@endif
-                @if(!empty($t['availability']))
+                @if(!empty($t['official']))
+                    <a href="{{ $t['official'] }}">Abrir relatório oficial</a>
+                @elseif(!empty($t['availability']))
                     <small class="edu-tag warn" style="display:inline-block;margin-top:6px">Depende de recurso não instalado</small>
                 @elseif(($t['special'] ?? null) === 'payslip')
                     <a href="{{ route('educora.secretaria.payslips') }}">Abrir</a>

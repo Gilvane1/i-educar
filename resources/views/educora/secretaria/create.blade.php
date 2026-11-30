@@ -7,7 +7,9 @@
     @else
         <h3 style="color:#053D49">{{ $tpl['code'] }}. {{ $tpl['name'] }}</h3>
         @if(!empty($tpl['availability']))
-            <div class="edu-alert warn">{{ $tpl['availability'] }}</div>
+            <div class="edu-alert warn">{{ $tpl['availability'] }}
+                @if(!empty($tpl['official']))<br><a href="{{ $tpl['official'] }}">Abrir o relatório oficial</a>@endif
+            </div>
         @else
             <form method="post" action="{{ route('educora.secretaria.store') }}" class="edu-box">@csrf
                 <input type="hidden" name="modelo" value="{{ $key }}">

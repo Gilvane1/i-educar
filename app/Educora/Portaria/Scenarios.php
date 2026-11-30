@@ -72,7 +72,9 @@ class Scenarios
         $school = (int) $reg->school;
         $student = (int) $reg->person;
         $tz = 'America/Sao_Paulo';
-        $today = CarbonImmutable::now($tz)->startOfDay();
+        // O roteiro vai de 07:12 a 13:30 e a portaria recusa horário futuro: antes das 14h usa o dia anterior.
+        $now = CarbonImmutable::now($tz);
+        $today = ($now->hour < 14 ? $now->subDay() : $now)->startOfDay();
         $at = fn ($hm) => CarbonImmutable::parse($today->format('Y-m-d') . ' ' . $hm, $tz);
 
         // Configuração: avisos de entrada e saída; produção autorizada (com W-API falsa).

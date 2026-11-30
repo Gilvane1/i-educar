@@ -207,8 +207,19 @@ class Scenarios
         $this->pdfs[] = $repIssued->pdf_path;
         $this->check('Cancelado mantém número e motivo; substituído aponta para o novo',
             $svc->find($i2->uuid)->status === 'canceled' && $svc->find($i1->uuid)->status === 'replaced' && (int) $svc->find($i1->uuid)->replaced_by_id === (int) $repIssued->id);
-        $this->check('Modelos dependentes indicam o recurso faltante (histórico, boletim, ficha)',
-            !empty(Catalog::get('historico')['availability']) && !empty(Catalog::get('boletim')['availability']));
+        $this->check('Histórico, boletim e ficha não têm versão própria: apontam o relatório oficial (ou o recurso faltante)',
+            !empty(Catalog::get('historico')['availability']) && !empty(Catalog::get('boletim')['availability'])
+            && (function () use ($svc, $reg) {
+                try {
+                    $svc->create('historico', null, (int) $reg->cod_matricula, null);
+                } catch (\RuntimeException) {
+                    return true;
+                }
+
+                return false;
+            })()
+            && (!Catalog::officialReportsInstalled() || (Catalog::get('historico')['official'] === '/module/Reports/SchoolHistory'
+                && Catalog::get('boletim')['official'] === '/module/Reports/ReportCard' && Catalog::get('ficha_individual')['official'] === '/module/Reports/StudentSheet')));
     }
 
     private function check(string $name, bool $ok): void

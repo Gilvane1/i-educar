@@ -31,6 +31,9 @@ RUN apk add --update \
     openssh \
     git
 
+# Educora: Java 8 e fontes para o pacote oficial de relatórios (JasperReports/JasperStarter gera os PDFs).
+RUN apk add --no-cache openjdk8-jre fontconfig ttf-dejavu
+
 # https://github.com/docker-library/php/issues/436#issuecomment-303171390
 RUN apk add --no-cache --virtual .phpize_deps $PHPIZE_DEPS
 

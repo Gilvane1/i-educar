@@ -5,7 +5,7 @@ namespace App\Educora\Secretaria;
 /**
  * Catálogo dos 16 documentos. Campos "auto" vêm do i-Educar (não são redigitados);
  * campos "manual" são preenchidos no formulário. {{campo}} no texto é substituído na emissão.
- * "availability" != null: o modelo depende de algo ainda não disponível nesta instalação.
+ * "availability" != null: o modelo não é gerado pela Educora (recurso faltante ou relatório oficial em "official").
  */
 class Catalog
 {
@@ -15,6 +15,12 @@ class Catalog
     {
         $a = fn (string $label) => ['label' => $label, 'type' => 'auto'];
         $t = fn (string $label, bool $req = true, string $type = 'text') => ['label' => $label, 'type' => $type, 'required' => $req];
+        // Histórico, ficha e boletim saem SEMPRE do relatório oficial do i-Educar (pacote de relatórios),
+        // nunca de uma versão própria da Educora. Instalado: o catálogo leva direto ao relatório oficial.
+        $oficial = self::officialReportsInstalled();
+        $dep = fn (string $relatorio, string $semPacote) => $oficial
+            ? "Emitido pelo relatório oficial do i-Educar ({$relatorio}), que respeita a regra de avaliação da rede. A Educora não gera uma versão própria."
+            : $semPacote;
 
         return [
             'declaracao' => [
@@ -77,19 +83,22 @@ class Catalog
             'historico' => [
                 'code' => '06', 'name' => 'Histórico escolar', 'version' => 1, 'subject' => 'aluno', 'numbered' => false,
                 'recipient' => 'Família e escola de destino', 'issuer' => 'Secretaria escolar', 'signature' => [],
-                'availability' => 'Usa o relatório OFICIAL de histórico do i-Educar, que não está instalado nesta instalação (pacote de relatórios). Para evitar duas versões com resultados diferentes, a Educora não gera um histórico próprio.',
+                'availability' => $dep('Histórico escolar', 'Usa o relatório OFICIAL de histórico do i-Educar, que não está instalado nesta instalação (pacote de relatórios). Para evitar duas versões com resultados diferentes, a Educora não gera um histórico próprio.'),
+                'official' => $oficial ? '/module/Reports/SchoolHistory' : null,
                 'fields' => [], 'body' => '',
             ],
             'ficha_individual' => [
                 'code' => '07', 'name' => 'Ficha individual do aluno', 'version' => 1, 'subject' => 'aluno', 'numbered' => false,
                 'recipient' => 'Uso escolar', 'issuer' => 'Secretaria escolar', 'signature' => [],
-                'availability' => 'Usa o relatório oficial de ficha individual do i-Educar (pacote de relatórios não instalado).',
+                'availability' => $dep('Ficha do aluno', 'Usa o relatório oficial de ficha individual do i-Educar (pacote de relatórios não instalado).'),
+                'official' => $oficial ? '/module/Reports/StudentSheet' : null,
                 'fields' => [], 'body' => '',
             ],
             'boletim' => [
                 'code' => '08', 'name' => 'Boletim escolar', 'version' => 1, 'subject' => 'aluno', 'numbered' => false,
                 'recipient' => 'Família', 'issuer' => 'Secretaria escolar', 'signature' => [],
-                'availability' => 'Usa o relatório oficial de boletim do i-Educar (pacote de relatórios não instalado), que respeita a regra de avaliação da rede.',
+                'availability' => $dep('Boletim escolar', 'Usa o relatório oficial de boletim do i-Educar (pacote de relatórios não instalado), que respeita a regra de avaliação da rede.'),
+                'official' => $oficial ? '/module/Reports/ReportCard' : null,
                 'fields' => [], 'body' => '',
             ],
             'guia_transferencia' => [
@@ -183,6 +192,13 @@ class Catalog
                 'family_body' => "Comunicado ao responsável sobre ocorrência escolar\n\nAluno(a): {{nome_aluno}} — turma {{turma}}.\nData: {{data}}.\n\n{{descricao_familia}}\n\nProvidência adotada: {{providencia_familia}}\n\n{{convite_familia}}\n\nContato da escola: {{contato_escola}}\n\nCiência significa recebimento desta comunicação; não significa concordância.",
             ],
         ];
+    }
+
+    /** Pacote oficial de relatórios (portabilis/i-educar-reports-package) instalado e ligado. */
+    public static function officialReportsInstalled(): bool
+    {
+        return class_exists(\iEducar\Community\Reports\Providers\ReportsServiceProvider::class)
+            && is_dir(base_path('ieducar/modules/Reports'));
     }
 
     public static function get(string $key): array
