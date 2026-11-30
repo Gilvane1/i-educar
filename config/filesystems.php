@@ -30,6 +30,15 @@ return [
 
     'disks' => [
 
+        // Educora: planilhas e relatórios de pendências. Fora da pasta pública, sem URL.
+        'educora_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/educora-private'),
+            'serve' => false,
+            'throw' => true,
+            'visibility' => 'private',
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

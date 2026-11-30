@@ -212,3 +212,23 @@ Route::post('/enrollments-promotion', [EnrollmentsPromotionController::class, 'p
     ->name('enrollments.promotion');
 
 Route::fallback([WebController::class, 'fallback']);
+
+// Educora — Importação de dados escolares (Excel/CSV)
+Route::group([
+    'prefix' => 'educora/importacao',
+    'as' => 'educora.import.',
+    'middleware' => 'can:view:' . Process::EDUCORA_IMPORT,
+], function () {
+    $c = \App\Http\Controllers\Educora\ImportController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::get('/modelo', [$c, 'template'])->name('template');
+    Route::post('/', [$c, 'store'])->name('store');
+    Route::get('/{batch}/colunas', [$c, 'mapping'])->name('mapping');
+    Route::post('/{batch}/colunas', [$c, 'saveMapping'])->name('mapping.save');
+    Route::get('/{batch}', [$c, 'show'])->name('show');
+    Route::post('/{batch}/decisoes', [$c, 'decisions'])->name('decisions');
+    Route::post('/{batch}/confirmar', [$c, 'confirm'])->name('confirm');
+    Route::post('/{batch}/retomar', [$c, 'resume'])->name('resume');
+    Route::post('/{batch}/cancelar', [$c, 'cancel'])->name('cancel');
+    Route::get('/{batch}/pendencias', [$c, 'pending'])->name('pending');
+});

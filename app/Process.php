@@ -111,4 +111,11 @@ class Process
     public const EDUCACENSO_CONSULT = 847;
 
     public const STUDENT_UNIFICATION = 999847;
+
+    // Educora
+    public const EDUCORA_IMPORT = 9999901;
+
+    public const EDUCORA_BIRTHDAYS = 9999902;
+
+    public const EDUCORA_BIRTHDAYS_RESTRICTED = 9999903;
 }
