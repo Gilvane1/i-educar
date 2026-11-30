@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Educora;
 
+use App\Educora\Badges;
 use App\Educora\Import\Context;
 use App\Educora\Portaria\Cards;
 use App\Educora\Portaria\Gate;
 use App\Educora\Secretaria\Sources;
-use App\Educora\WhatsApp\Gateway;
 use App\Educora\WhatsApp\Phone;
 use App\Http\Controllers\Controller;
 use App\Jobs\Educora\SendGateNotices;
@@ -212,7 +212,8 @@ class PortariaController extends Controller
             $persons[$r->cod_matricula] = DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')->where('m.cod_matricula', $r->cod_matricula)->value('a.ref_idpes');
         }
 
-        return view('educora.portaria.manage', ['ctx' => $ctx, 'schoolId' => $schoolId, 'settings' => Gate::settings($schoolId), 'results' => $results, 'persons' => $persons, 'student' => $student]);
+        return view('educora.portaria.manage', ['ctx' => $ctx, 'schoolId' => $schoolId, 'settings' => Gate::settings($schoolId), 'results' => $results, 'persons' => $persons, 'student' => $student,
+            'classes' => Badges::classes($schoolId, (int) date('Y'))]);
     }
 
     public function saveSettings(Request $request)
@@ -247,9 +248,13 @@ class PortariaController extends Controller
         $ctx = $this->ctx($request);
         $card = DB::table('educora_student_cards')->where('id', $id)->where('institution_id', $ctx->institutionId)->where('status', 'active')->firstOrFail();
         $schoolId = $request->integer('escola');
-        $info = $this->gate($request)->studentInfo((int) $card->student_person_id, $schoolId, 'manual');
+        $this->gate($request)->studentInfo((int) $card->student_person_id, $schoolId, 'manual'); // valida escola e matrícula
+        $s = Badges::studentByPerson((int) $card->student_person_id, $schoolId);
+        abort_unless($s !== null, 404);
 
-        return response()->view('educora.portaria.card', ['card' => $card, 'info' => $info, 'svg' => Cards::qrSvg($card->token)])
+        return response()->view('educora.badges.sheet', ['kind' => 'aluno', 'items' => [BadgeController::studentItem($s, $card)],
+            'escola' => $this->ctx($request)->schoolName($schoolId), 'ano' => $s->ano,
+            'logo' => Badges::logo(), 'logoClara' => Badges::logo(true)])
             ->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:");
     }
 

@@ -320,3 +320,14 @@ Route::group(['prefix' => 'educora/portaria/gestao', 'as' => 'educora.portaria.'
     Route::post('/pessoas', [$c, 'savePerson'])->name('person');
     Route::post('/pessoas/{id}/desativar', [$c, 'deactivatePerson'])->whereNumber('id')->name('person.off');
 });
+
+// Educora: crachás da equipe com foto, carteirinhas por turma e fotos do cadastro oficial
+Route::group(['prefix' => 'educora/crachas', 'as' => 'educora.badges.', 'middleware' => 'can:view:' . Process::EDUCORA_CRACHAS], function () {
+    $c = \App\Http\Controllers\Educora\BadgeController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::get('/imprimir', [$c, 'printStaff'])->name('print');
+});
+Route::post('educora/portaria/gestao/carteirinhas-turma', [\App\Http\Controllers\Educora\BadgeController::class, 'printClass'])
+    ->middleware('can:view:' . Process::EDUCORA_PORTARIA_GESTAO)->name('educora.portaria.class.cards');
+Route::get('educora/fotos/{person}', [\App\Http\Controllers\Educora\BadgeController::class, 'photo'])->whereNumber('person')->name('educora.photo');
+Route::post('educora/fotos/{person}', [\App\Http\Controllers\Educora\BadgeController::class, 'storePhoto'])->whereNumber('person')->name('educora.photo.store');

@@ -3,12 +3,14 @@
 namespace App\Educora\Demo;
 
 use App\Educora\Import\Context;
+use App\Educora\Photos;
 use App\Educora\Portaria\Cards;
 use App\Educora\Portaria\Gate;
 use App\Educora\Prontuario\Cases;
 use App\Educora\Secretaria\Documents;
 use App\Models\DocumentAbsenceReason;
 use App\Models\LegacyIndividual;
+use App\Models\LegacyIndividualPicture;
 use App\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +47,7 @@ class Populate
         $this->gate();
         $this->records();
         $this->secretary();
+        $this->avatars();
 
         return $this->log;
     }
@@ -70,6 +73,55 @@ class Populate
     private function note(string $text): void
     {
         $this->log[] = $text;
+    }
+
+    // ------------------------------------------------------------------ 6. fotos ilustradas (avatares, não são rostos reais)
+
+    private function avatars(): void
+    {
+        $codes = array_merge(array_map(fn ($i) => sprintf('EDU-P%02d', $i), range(1, 12)), array_map(fn ($i) => sprintf('EDU-A%02d', $i), range(1, 15)));
+        $made = 0;
+        foreach ($codes as $code) {
+            $person = $this->person($code);
+            if (!$person || LegacyIndividualPicture::query()->whereKey($person)->exists()) {
+                continue;
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'avatar') . '.png';
+            $this->drawAvatar($tmp, $person, str_starts_with($code, 'EDU-A'));
+            Photos::save($person, $tmp);
+            @unlink($tmp);
+            $made++;
+        }
+        $this->note("Fotos: {$made} avatar(es) ilustrado(s) para as pessoas fictícias (troque por fotos reais com autorização).");
+    }
+
+    /** Ilustração simples (formas geométricas) 240x300, cores determinadas pela pessoa. */
+    private function drawAvatar(string $file, int $seed, bool $child): void
+    {
+        $im = imagecreatetruecolor(240, 300);
+        $pick = fn (array $list) => $list[$seed % count($list)];
+        $color = fn (array $rgb) => imagecolorallocate($im, ...$rgb);
+        $bg = $pick([[214, 238, 235], [225, 236, 250], [250, 236, 222], [236, 228, 248], [232, 244, 222], [250, 228, 232]]);
+        $skin = $pick([[241, 200, 170], [224, 172, 135], [198, 140, 101], [160, 105, 72], [120, 78, 52], [234, 190, 160]]);
+        $hair = [[40, 30, 25], [92, 58, 33], [150, 100, 50], [20, 20, 20], [180, 130, 70], [60, 40, 30]][intdiv($seed, 3) % 6];
+        $shirt = [[5, 61, 73], [27, 179, 164], [14, 128, 116], [70, 90, 160], [200, 90, 60], [120, 70, 140]][intdiv($seed, 7) % 6];
+        imagefill($im, 0, 0, $color($bg));
+        $headW = $child ? 120 : 112;
+        $headY = $child ? 128 : 118;
+        imagefilledellipse($im, 120, 300, 230, 170, $color($shirt));             // ombros
+        imagefilledrectangle($im, 104, 170, 136, 230, $color($skin));              // pescoço
+        imagefilledellipse($im, 120, $headY - 30, $headW + 18, 100, $color($hair)); // cabelo (topo)
+        if ($seed % 2 === 0) {                                                     // cabelo longo
+            imagefilledrectangle($im, 120 - intdiv($headW, 2) - 8, $headY - 30, 120 + intdiv($headW, 2) + 8, $headY + 50, $color($hair));
+        }
+        imagefilledellipse($im, 120, $headY, $headW, 136, $color($skin));          // rosto
+        $dark = $color([45, 35, 30]);
+        imagefilledellipse($im, 98, $headY - 6, 12, 14, $dark);                    // olhos
+        imagefilledellipse($im, 142, $headY - 6, 12, 14, $dark);
+        imagesetthickness($im, 4);
+        imagearc($im, 120, $headY + 22, 46, 30, 20, 160, $color([170, 70, 70]));  // sorriso
+        imagepng($im, $file);
+        imagedestroy($im);
     }
 
     // ------------------------------------------------------------------ 0. CPF: justificativa nas pessoas fictícias

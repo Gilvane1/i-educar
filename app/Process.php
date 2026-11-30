@@ -130,4 +130,6 @@ class Process
     public const EDUCORA_PORTARIA = 9999908;
 
     public const EDUCORA_PORTARIA_GESTAO = 9999909;
+
+    public const EDUCORA_CRACHAS = 9999910;
 }

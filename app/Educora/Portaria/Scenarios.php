@@ -77,7 +77,7 @@ class Scenarios
         $at = fn ($hm) => CarbonImmutable::parse($today->format('Y-m-d') . ' ' . $hm, $tz);
 
         // Configuração: avisos de entrada e saída; produção autorizada (com W-API falsa).
-        DB::table('educora_gate_settings')->insert(['institution_id' => $ctx->institutionId, 'school_id' => $school, 'notify_entry' => true, 'notify_exit' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('educora_gate_settings')->updateOrInsert(['school_id' => $school], ['institution_id' => $ctx->institutionId, 'notify_entry' => true, 'notify_exit' => true, 'created_at' => now(), 'updated_at' => now()]);
         config(['educora.whatsapp.mode' => 'production']);
         Settings::saveNetwork($ctx->institutionId, ['production_authorized_by' => $uid, 'production_authorized_at' => now()], $uid);
         $people = fn ($kind, $name, $phone = null, $extra = []) => DB::table('educora_pickup_people')->insertGetId($extra + [

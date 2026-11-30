@@ -72,7 +72,9 @@
 
         function renderConfirm(a, method) {
             var k = key();
-            var html = '<div class="gate-card"><h3>' + esc(a.nome) + '</h3><p>Turma ' + esc(a.turma || '—') + ' · ' + esc(a.escola) + '</p>'
+            var foto = /^\/educora\/fotos\/\d+$|^https?:\/\/[^"<>]+\/educora\/fotos\/\d+$/.test(a.foto || '') ? '<img src="' + a.foto + '" alt="Foto do aluno" style="width:96px;height:122px;object-fit:cover;border-radius:8px;float:right;margin-left:10px">'
+                : '<div aria-hidden="true" style="width:96px;height:122px;border-radius:8px;float:right;margin-left:10px;background:#EAF5F4;color:#0E8074;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center">' + esc(a.iniciais || '') + '</div>';
+            var html = '<div class="gate-card">' + foto + '<h3>' + esc(a.nome) + '</h3><p>Turma ' + esc(a.turma || '—') + ' · ' + esc(a.escola) + '</p>'
                 + '<p>Última movimentação: ' + (a.ultimo ? esc(a.ultimo.tipo + ' em ' + a.ultimo.hora) : 'nenhuma hoje') + '</p>';
             if (mode === 'saida') {
                 var l = a.liberacao;

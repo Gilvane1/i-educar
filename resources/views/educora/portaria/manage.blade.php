@@ -25,9 +25,24 @@
     </form>
     @foreach($results as $r)<div><a href="{{ route('educora.portaria.manage', ['escola' => $schoolId, 'aluno' => $persons[$r->cod_matricula]]) }}">{{ $r->nome }} — {{ $r->nm_turma ?? 'sem turma' }} — matrícula {{ $r->cod_matricula }}</a></div>@endforeach
 
+    <form method="post" target="_blank" action="{{ route('educora.portaria.class.cards') }}" class="edu-box" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">@csrf
+        <input type="hidden" name="escola" value="{{ $schoolId }}">
+        <div class="edu-field"><label for="turma-lote">Carteirinhas da turma inteira (com foto)</label>
+            <select id="turma-lote" name="turma" required>@foreach($classes as $t)<option value="{{ $t->cod_turma }}">{{ $t->nm_turma }}</option>@endforeach</select></div>
+        <button class="edu-btn" type="submit">Imprimir carteirinhas da turma</button>
+        <small style="flex-basis:100%;color:#555">Quem ainda não tem carteirinha ativa recebe a primeira via. Folha A4 com cartões em tamanho real.</small>
+    </form>
+
     @if($student)
         <div class="edu-box">
             <h3>{{ $student['nome'] }} — turma {{ $student['turma'] ?? '—' }}</h3>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0">
+                @if($student['foto'])<img src="{{ $student['foto'] }}" alt="Foto de {{ $student['nome'] }}" width="66" height="84" style="object-fit:cover;border-radius:6px">@else<span class="edu-tag warn">sem foto</span>@endif
+                <form method="post" enctype="multipart/form-data" action="{{ route('educora.photo.store', $student['person_id']) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">@csrf
+                    <label for="foto-aluno">Foto do aluno (aparece na carteirinha e na portaria)</label>
+                    <input id="foto-aluno" type="file" name="foto" accept="image/jpeg,image/png,image/gif,image/webp" required>
+                    <button class="edu-btn sec" type="submit">Salvar foto</button></form>
+            </div>
             <h4>Carteirinhas</h4>
             @foreach($student['cartoes'] as $c)
                 <div>{{ $c->status === 'active' ? 'ATIVA' : 'revogada' }} — emitida em {{ \Carbon\Carbon::parse($c->issued_at)->format('d/m/Y H:i') }}{{ $c->revoked_reason ? ' — ' . $c->revoked_reason : '' }}

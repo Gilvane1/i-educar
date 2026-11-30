@@ -3,10 +3,12 @@
 namespace App\Educora\Portaria;
 
 use App\Educora\Import\Context;
+use App\Educora\Photos;
 use App\Educora\Secretaria\Sources;
 use App\Educora\WhatsApp\Config;
 use App\Educora\WhatsApp\Gateway;
 use App\Educora\WhatsApp\Phone;
+use App\Educora\WhatsApp\WApiClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,15 +26,13 @@ class Gate
     public const DUPLICATE_WINDOW_SECONDS = 180;
 
     /** Somente para testes: cliente W-API substituto. */
-    public static ?\App\Educora\WhatsApp\WApiClient $client = null;
+    public static ?WApiClient $client = null;
 
     public const DEFAULT_ENTRY = "Educora | {escola}\nEntrada registrada: {nome_preferido_do_aluno} passou pela portaria em {data}, às {hora_do_evento}.";
 
     public const DEFAULT_EXIT = "Educora | {escola}\nSaída registrada: {nome_preferido_do_aluno} saiu da escola em {data}, às {hora_do_evento}.";
 
-    public function __construct(private Context $ctx, private int $operatorId)
-    {
-    }
+    public function __construct(private Context $ctx, private int $operatorId) {}
 
     public function assertSchool(int $schoolId): void
     {
@@ -95,7 +95,9 @@ class Gate
         $s = Sources::student((int) $enr->cod_matricula);
 
         return ['person_id' => $studentPersonId, 'registration_id' => (int) $enr->cod_matricula, 'nome' => $s['nome_aluno'], 'turma' => $s['turma'],
-            'escola' => $this->ctx->schoolName($schoolId), 'method' => $method, 'last' => $this->lastEvent($studentPersonId, $schoolId)];
+            'escola' => $this->ctx->schoolName($schoolId), 'method' => $method, 'last' => $this->lastEvent($studentPersonId, $schoolId),
+            'foto' => Photos::exists($studentPersonId) ? route('educora.photo', $studentPersonId) : null,
+            'iniciais' => Photos::initials((string) $s['nome_aluno'])];
     }
 
     public function lastEvent(int $studentPersonId, int $schoolId): ?object
@@ -119,10 +121,12 @@ class Gate
         foreach ($people as $p) {
             if ($p->restricted) {
                 $alerts[] = 'Restrição vigente' . ($p->name ? " para {$p->name}" : '') . ': encaminhe à direção.';
+
                 continue;
             }
             if (!$valid($p)) {
                 $alerts[] = 'Autorização vencida' . ($p->name ? " ({$p->name})" : '') . ': encaminhe à direção.';
+
                 continue;
             }
             if ($p->kind === 'sozinho') {
