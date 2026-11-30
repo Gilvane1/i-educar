@@ -7,6 +7,8 @@ use App\Educora\Portaria\Cards;
 use App\Educora\Portaria\Gate;
 use App\Educora\Prontuario\Cases;
 use App\Educora\Secretaria\Documents;
+use App\Models\DocumentAbsenceReason;
+use App\Models\LegacyIndividual;
 use App\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +39,7 @@ class Populate
         if (config('educora.whatsapp.mode') !== 'simulation') {
             throw new \RuntimeException('Por segurança, o preenchimento de teste só roda com EDUCORA_WHATSAPP_MODE=simulation.');
         }
+        $this->cpfReason();
         $this->teachers();
         $this->history();
         $this->gate();
@@ -67,6 +70,31 @@ class Populate
     private function note(string $text): void
     {
         $this->log[] = $text;
+    }
+
+    // ------------------------------------------------------------------ 0. CPF: justificativa nas pessoas fictícias
+
+    /**
+     * As pessoas de teste não têm CPF (para não usar número de pessoa real). Registra o motivo
+     * "Dados fictícios de demonstração" para o i-Educar não pedir o CPF na demonstração.
+     * Só pessoas com "Fictício(a)" no nome, sem CPF e sem motivo informado.
+     */
+    private function cpfReason(): void
+    {
+        $reason = DocumentAbsenceReason::query()->firstOrCreate(
+            ['name' => 'Dados fictícios de demonstração'], ['requires_observation' => false, 'from_system' => false]);
+        $ids = DB::table('cadastro.pessoa as p')->join('cadastro.fisica as f', 'f.idpes', '=', 'p.idpes')
+            ->where(fn ($q) => $q->where('p.nome', 'ilike', '%fictíci%')->orWhere('p.nome', 'ilike', '%ficticio%')->orWhere('p.nome', 'ilike', '%ficticia%'))
+            ->whereNull('f.cpf')->where(fn ($q) => $q->whereNull('f.document_absence_reason_id')
+            ->orWhereIn('f.document_absence_reason_id', DocumentAbsenceReason::withTrashed()->where('from_system', true)->pluck('id')))
+            ->pluck('p.idpes');
+        foreach ($ids as $id) {
+            $individual = LegacyIndividual::query()->find($id);
+            $individual->document_absence_reason_id = $reason->getKey();
+            $individual->document_absence_observation = null;
+            $individual->save();
+        }
+        $this->note('CPF: ' . count($ids) . ' pessoa(s) fictícia(s) com o motivo "Dados fictícios de demonstração".');
     }
 
     // ------------------------------------------------------------------ 1. professores nas turmas
