@@ -65,7 +65,10 @@ class Scenarios
         $gate = new Gate($ctx, $uid);
         $reg = DB::table('pmieducar.matricula as m')->join('pmieducar.aluno as a', 'a.cod_aluno', '=', 'm.ref_cod_aluno')
             ->join('pmieducar.matricula_turma as mt', fn ($j) => $j->on('mt.ref_cod_matricula', '=', 'm.cod_matricula')->where('mt.ativo', 1))
-            ->where('m.ativo', 1)->orderBy('m.cod_matricula')->first(['m.ref_ref_cod_escola as school', 'a.ref_idpes as person']);
+            ->where('m.ativo', 1)
+            // aluno sem movimentações anteriores, para o teste não depender de dados já gravados
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('educora_gate_events as g')->whereColumn('g.student_person_id', 'a.ref_idpes'))
+            ->orderBy('m.cod_matricula')->first(['m.ref_ref_cod_escola as school', 'a.ref_idpes as person']);
         $school = (int) $reg->school;
         $student = (int) $reg->person;
         $tz = 'America/Sao_Paulo';
