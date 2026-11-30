@@ -78,14 +78,17 @@ class ProntuarioController extends Controller
 
     public function addNote(Request $request, int $person)
     {
+        $this->authorize('modify', Process::EDUCORA_PRONTUARIO);
         $rec = $this->record($request);
         abort_unless(in_array($rec->resolveRole($person), ['school', 'restricted'], true), 403);
         $data = $request->validate([
             'kind' => 'required|in:atendimento,estrategia,adaptacao,pei,retorno,conquista', 'title' => 'required|string|max:191',
             'guidance' => 'nullable|string|max:5000', 'restricted_notes' => 'nullable|string|max:10000',
-            'responsible' => 'nullable|string|max:120', 'due_date' => 'nullable|date', 'attachment' => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'responsible' => 'nullable|string|max:120', 'due_date' => 'nullable|date', 'attachment' => 'nullable|' . \App\Educora\SafeFile::RULE,
         ]);
-        abort_if(($data['restricted_notes'] ?? null) || $request->hasFile('attachment') ? $rec->role !== 'restricted' : false, 403, 'Relato reservado e anexos exigem acesso restrito.');
+        if (($data['restricted_notes'] ?? null) || $request->hasFile('attachment')) {
+            abort_unless($rec->role === 'restricted' && $request->user()->can('modify', Process::EDUCORA_APURACAO), 403, 'Relato reservado e anexos exigem acesso restrito.');
+        }
         $cur = Record::current($person);
         DB::table('educora_pedagogical_notes')->insert([
             'institution_id' => (new Context($request->user()))->institutionId, 'school_id' => (int) $cur->school_id, 'student_person_id' => $person,
@@ -100,9 +103,12 @@ class ProntuarioController extends Controller
 
     public function concludeNote(Request $request, int $person, int $note)
     {
+        $this->authorize('modify', Process::EDUCORA_PRONTUARIO);
         $rec = $this->record($request);
         abort_unless(in_array($rec->resolveRole($person), ['school', 'restricted'], true), 403);
-        DB::table('educora_pedagogical_notes')->where('id', $note)->where('student_person_id', $person)->update(['status' => 'concluido', 'concluded_at' => now()->toDateString(), 'updated_at' => now()]);
+        $ctx = new Context($request->user());
+        DB::table('educora_pedagogical_notes')->where('id', $note)->where('student_person_id', $person)
+            ->where('institution_id', $ctx->institutionId)->whereIn('school_id', $ctx->allowedSchoolIds ?: [0])->update(['status' => 'concluido', 'concluded_at' => now()->toDateString(), 'updated_at' => now()]);
 
         return back()->with('success', 'Acompanhamento concluído.');
     }
@@ -112,9 +118,11 @@ class ProntuarioController extends Controller
     {
         $rec = $this->record($request);
         abort_unless($rec->resolveRole($person) === 'restricted', 403, 'Anexo de acesso restrito.');
-        $row = DB::table('educora_pedagogical_notes')->where('id', $note)->where('student_person_id', $person)->whereNotNull('attachment_path')->first();
+        $ctx = new Context($request->user());
+        $row = DB::table('educora_pedagogical_notes')->where('id', $note)->where('student_person_id', $person)->whereNotNull('attachment_path')
+            ->where('institution_id', $ctx->institutionId)->whereIn('school_id', $ctx->allowedSchoolIds ?: [0])->first();
         abort_unless($row, 404);
 
-        return response(Storage::disk('educora_private')->get($row->attachment_path))->header('Content-Type', Storage::disk('educora_private')->mimeType($row->attachment_path) ?: 'application/octet-stream');
+        return \App\Educora\SafeFile::download($row->attachment_path, 'anexo-pedagogico-' . $row->id);
     }
 }

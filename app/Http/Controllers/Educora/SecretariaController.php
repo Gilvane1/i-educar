@@ -236,8 +236,7 @@ class SecretariaController extends Controller
         $manage = $this->canManagePayslips($request, $ctx);
         abort_unless($row && Documents::payslipVisible($row, (int) $request->user()->getKey(), $manage), 404);
 
-        return response(Storage::disk('educora_private')->get($row->file_path))->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'inline; filename="contracheque-' . $row->competence . '.pdf"');
+        return \App\Educora\SafeFile::download($row->file_path, 'contracheque-' . $row->competence);
     }
 
     // ------------------------------------------------------------------ cabeçalho, rodapé e signatários

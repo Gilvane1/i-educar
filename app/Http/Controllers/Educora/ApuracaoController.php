@@ -93,6 +93,7 @@ class ApuracaoController extends Controller
                 case 'registro':
                     $kind = (string) $request->input('tipo');
                     abort_unless(in_array($kind, ['relato', 'versao_estudante', 'manifestacao_familia', 'documento_apresentado', 'comunicacao_entregue', 'ciencia', 'nota_interna'], true), 422);
+                    $request->validate(['anexo' => 'nullable|' . \App\Educora\SafeFile::RULE]);
                     $path = $request->hasFile('anexo') ? $request->file('anexo')->store('apuracao', 'educora_private') : null;
                     $svc->addRecord($case, $pid, $kind, $request->input('origem'), $request->input('conteudo'), (string) $request->input('visibilidade', 'interno'));
                     if ($path) {
@@ -138,7 +139,7 @@ class ApuracaoController extends Controller
         $row = DB::table('educora_case_records')->where('case_id', $case->id)->where('id', $record)->whereNotNull('attachment_path')->first();
         abort_unless($row, 404);
 
-        return response(Storage::disk('educora_private')->get($row->attachment_path))->header('Content-Type', Storage::disk('educora_private')->mimeType($row->attachment_path) ?: 'application/octet-stream');
+        return \App\Educora\SafeFile::download($row->attachment_path, 'anexo-apuracao-' . $row->id);
     }
 
     public function settings(Request $request)

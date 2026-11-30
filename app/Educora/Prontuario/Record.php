@@ -148,7 +148,8 @@ class Record
     private function pedagogical(int $pid, int $schoolId): array
     {
         $rows = DB::table('educora_pedagogical_notes')->where('student_person_id', $pid)->where('institution_id', $this->ctx->institutionId)
-            ->when($this->role !== 'restricted', fn ($q) => $q->where('school_id', $schoolId))
+            // Professor: só a escola atual do aluno. Escola/restrito: só as escolas do próprio usuário.
+            ->when($this->role === 'teacher', fn ($q) => $q->where('school_id', $schoolId), fn ($q) => $q->whereIn('school_id', $this->ctx->allowedSchoolIds ?: [0]))
             ->orderByDesc('created_at')->get();
 
         return $rows->map(function ($r) {
