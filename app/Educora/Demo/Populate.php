@@ -226,12 +226,14 @@ class Populate
                 $events++;
             }
         }
+        $attempts = 0;
         $reg = $this->registration('EDU-A03');
         if ($reg && !DB::table('educora_gate_attempts')->where('student_person_id', $reg->person)->exists()) {
             $gate->attempt((int) $reg->school, (int) $reg->person, 'Pessoa não cadastrada (fictícia)', 'Não consta como autorizada a retirar');
+            $attempts = 1;
         }
         Gate::deliverPending(null, true); // simulação: registra os avisos como simulados
-        $this->note("Portaria: {$cards} carteirinha(s), {$people} contato(s)/autorização(ões), {$events} movimentação(ões), 1 tentativa barrada.");
+        $this->note("Portaria: {$cards} carteirinha(s), {$people} contato(s)/autorização(ões), {$events} movimentação(ões), {$attempts} tentativa(s) barrada(s).");
     }
 
     // ------------------------------------------------------------------ 4. prontuário e apuração
