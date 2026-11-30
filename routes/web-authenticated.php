@@ -249,3 +249,26 @@ Route::group([
     Route::post('/producao', [$c, 'authorizeProduction'])->name('production');
     Route::post('/mensagens/{id}/reenviar', [$c, 'requeue'])->whereNumber('id')->name('requeue');
 });
+
+// Educora — Assistente de Secretaria
+Route::group([
+    'prefix' => 'educora/secretaria',
+    'as' => 'educora.secretaria.',
+    'middleware' => 'can:view:' . Process::EDUCORA_SECRETARIA,
+], function () {
+    $c = \App\Http\Controllers\Educora\SecretariaController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::get('/novo', [$c, 'create'])->name('create');
+    Route::post('/novo', [$c, 'store'])->name('store');
+    Route::get('/contracheques', [$c, 'payslips'])->name('payslips');
+    Route::post('/contracheques', [$c, 'uploadPayslip'])->name('payslips.upload');
+    Route::get('/contracheques/{id}', [$c, 'downloadPayslip'])->whereNumber('id')->name('payslips.download');
+    Route::get('/configuracoes', [$c, 'settings'])->name('settings');
+    Route::post('/configuracoes', [$c, 'saveSettings'])->name('settings.save');
+    Route::get('/{uuid}', [$c, 'edit'])->whereUuid('uuid')->name('edit');
+    Route::post('/{uuid}', [$c, 'update'])->whereUuid('uuid')->name('update');
+    Route::get('/{uuid}/previa', [$c, 'preview'])->whereUuid('uuid')->name('preview');
+    Route::get('/{uuid}/pdf', [$c, 'pdf'])->whereUuid('uuid')->name('pdf');
+    Route::post('/{uuid}/emitir', [$c, 'issue'])->whereUuid('uuid')->name('issue');
+    Route::post('/{uuid}/acao', [$c, 'action'])->whereUuid('uuid')->name('action');
+});

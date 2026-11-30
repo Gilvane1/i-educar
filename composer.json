@@ -27,6 +27,7 @@
         "composer/semver": "^3.2",
         "dex/composer-plug-and-play": "^0.26",
         "dex/frontier": "^0.19.0",
+        "dompdf/dompdf": "^3.1",
         "google/recaptcha": "^1.2",
         "guzzlehttp/guzzle": "^7.15.2",
         "honeybadger-io/honeybadger-laravel": "^5.0",

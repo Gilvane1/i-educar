@@ -118,4 +118,8 @@ class Process
     public const EDUCORA_BIRTHDAYS = 9999902;
 
     public const EDUCORA_BIRTHDAYS_RESTRICTED = 9999903;
+
+    public const EDUCORA_SECRETARIA = 9999904;
+
+    public const EDUCORA_SECRETARIA_RESTRICTED = 9999905;
 }
