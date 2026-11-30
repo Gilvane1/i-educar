@@ -31,6 +31,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('notifications:delete')->saturdays()->dailyAt('04:00');
 
         $schedule->command('audit:reconcile')->dailyAt('03:30')->withoutOverlapping();
+
+        // Educora: aniversários (resumo da direção e felicitação) — confere a cada minuto o horário
+        // local configurado. Independente da grade das 6h (que roda no i-Diário).
+        $schedule->command('educora:aniversarios executar')->everyMinute()->withoutOverlapping(10);
     }
 
     /**

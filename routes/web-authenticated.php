@@ -232,3 +232,20 @@ Route::group([
     Route::post('/{batch}/cancelar', [$c, 'cancel'])->name('cancel');
     Route::get('/{batch}/pendencias', [$c, 'pending'])->name('pending');
 });
+
+// Educora — Equipe e aniversariantes
+Route::get('/educora/aniversariantes', [\App\Http\Controllers\Educora\BirthdayController::class, 'index'])
+    ->middleware('can:view:' . Process::EDUCORA_BIRTHDAYS)->name('educora.birthdays.index');
+Route::group([
+    'prefix' => 'educora/aniversariantes/configuracoes',
+    'as' => 'educora.birthdays.',
+    'middleware' => 'can:view:' . Process::EDUCORA_BIRTHDAYS_RESTRICTED,
+], function () {
+    $c = \App\Http\Controllers\Educora\BirthdayController::class;
+    Route::get('/', [$c, 'settings'])->name('settings');
+    Route::post('/preferencias', [$c, 'savePreferences'])->name('preferences');
+    Route::post('/escola', [$c, 'saveSchool'])->name('school');
+    Route::post('/rede', [$c, 'saveNetwork'])->name('network');
+    Route::post('/producao', [$c, 'authorizeProduction'])->name('production');
+    Route::post('/mensagens/{id}/reenviar', [$c, 'requeue'])->whereNumber('id')->name('requeue');
+});
