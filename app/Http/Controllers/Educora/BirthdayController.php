@@ -205,13 +205,37 @@ class BirthdayController extends Controller
         $ctx = $this->ctx($request);
         $msg = DB::table('educora_whatsapp_messages')->where('id', $id)->where('institution_id', $ctx->institutionId)->firstOrFail();
         abort_unless($ctx->canManageNetwork || in_array((int) $msg->school_id, $ctx->allowedSchoolIds, true), 403);
+
+        // O modo de hoje precisa ser o mesmo da mensagem (ex.: produção desautorizada não reenvia).
+        if ($msg->mode !== Config::effectiveMode($ctx->institutionId)) {
+            return back()->withErrors(['requeue' => 'O modo de envio mudou desde esta mensagem (' . (Config::MODES[$msg->mode] ?? $msg->mode) . '). Ela não será reenviada.']);
+        }
+
+        // Reconfere consentimento, vínculo e destinatário no momento do reenvio.
+        if ($msg->purpose === 'birthday_greeting') {
+            $dir = new Directory($ctx->institutionId);
+            $person = $dir->people([(int) $msg->person_id])[(int) $msg->person_id] ?? null;
+            $stillActive = $person && array_filter($dir->activeBonds($this->today($ctx->institutionId), $ctx->allowedSchoolIds), fn ($b) => (int) $b->person_id === $person->id);
+            if (!$person || !$person->receive_whatsapp) {
+                return back()->withErrors(['requeue' => 'A pessoa não aceita mais receber a felicitação.']);
+            }
+            if (!$stillActive) {
+                return back()->withErrors(['requeue' => 'A pessoa não tem mais vínculo ativo nas suas escolas.']);
+            }
+            $phone = $person->phone;
+        } else {
+            $recipient = collect(Settings::school($ctx->institutionId, (int) $msg->school_id)->summary_recipients)
+                ->first(fn ($r) => ($r['nome'] ?? null) === $msg->recipient_label && Phone::mask($r['telefone'] ?? null) === $msg->masked_destination);
+            if (!$recipient) {
+                return back()->withErrors(['requeue' => 'Este destinatário não está mais autorizado para o resumo da escola.']);
+            }
+            $phone = $recipient['telefone'];
+        }
+
         $gateway = new Gateway($msg->mode);
         if (!$gateway->requeue($id, $request->boolean('confirmar_incerto'))) {
             return back()->withErrors(['requeue' => 'Esta mensagem não pode ser repetida nesta situação. Resultado incerto exige confirmação.']);
         }
-        $phone = $msg->purpose === 'birthday_greeting'
-            ? ((new Directory($ctx->institutionId))->people([(int) $msg->person_id])[(int) $msg->person_id]->phone ?? null)
-            : collect(Settings::school($ctx->institutionId, (int) $msg->school_id)->summary_recipients)->firstWhere('nome', $msg->recipient_label)['telefone'] ?? null;
         $result = $gateway->deliver($id, $phone);
 
         return back()->with('success', 'Mensagem #' . $id . ': ' . (Gateway::STATUS_LABELS[$result?->status] ?? 'processada') . '.');

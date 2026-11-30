@@ -62,6 +62,10 @@ class Gateway
         if (!$claimed) {
             return null;
         }
+        // Última defesa: envio real só se a produção continuar autorizada agora.
+        if ($claimed->mode === 'production' && Config::effectiveMode((int) $claimed->institution_id) !== 'production') {
+            return $this->finish($claimed, 'skipped', 'Envios reais não autorizados no momento do envio');
+        }
         if ($claimed->mode !== 'test' && !Phone::normalize($phone)) {
             return $this->finish($claimed, 'skipped', 'Telefone ausente ou inválido');
         }

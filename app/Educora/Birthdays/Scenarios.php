@@ -196,6 +196,13 @@ class Scenarios
             ($sum['Direção Fictícia'] ?? '') === 'simulated' && str_contains((string) $msg?->message, '🎂 Aniversariantes de hoje'));
         $this->check('Resumo sem aniversariantes: não envia', str_contains(implode(',', $sim->runSummary($day->addDays(3), $a)), 'sem aniversariantes'));
 
+        // ---------- produção exige autorização do administrador
+        config(['educora.whatsapp.mode' => 'production']);
+        $withoutAuth = Config::effectiveMode($this->inst);
+        Settings::saveNetwork($this->inst, ['production_authorized_by' => $this->user->getKey(), 'production_authorized_at' => now()], $this->user->getKey());
+        $withAuth = Config::effectiveMode($this->inst);
+        $this->check('Produção sem autorização do administrador cai para simulação', $withoutAuth === 'simulation' && $withAuth === 'production');
+
         // ---------- W-API: falha e tempo esgotado
         $client->queue = [['status' => 'failed', 'message_id' => null, 'error' => 'W-API respondeu HTTP 503']];
         $prod = new Gateway('production', $client);
@@ -211,13 +218,7 @@ class Scenarios
         $r = $prod->deliver($idOk, '11988885001');
         $this->check('Aceita pela API: guarda o identificador, sem marcar como entregue', $r->status === 'accepted' && $r->provider_message_id && $r->delivered_at === null);
 
-        // ---------- produção exige autorização do administrador
-        config(['educora.whatsapp.mode' => 'production']);
-        $withoutAuth = Config::effectiveMode($this->inst);
-        Settings::saveNetwork($this->inst, ['production_authorized_by' => $this->user->getKey(), 'production_authorized_at' => now()], $this->user->getKey());
-        $withAuth = Config::effectiveMode($this->inst);
         config(['educora.whatsapp.mode' => 'simulation']);
-        $this->check('Produção sem autorização do administrador cai para simulação', $withoutAuth === 'simulation' && $withAuth === 'production');
 
         // ---------- teste controlado
         $test = new Dispatcher($this->inst, new Gateway('test', $client, '5521977770000'));
