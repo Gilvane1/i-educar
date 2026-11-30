@@ -122,4 +122,12 @@ class Process
     public const EDUCORA_SECRETARIA = 9999904;
 
     public const EDUCORA_SECRETARIA_RESTRICTED = 9999905;
+
+    public const EDUCORA_PRONTUARIO = 9999906;
+
+    public const EDUCORA_APURACAO = 9999907;
+
+    public const EDUCORA_PORTARIA = 9999908;
+
+    public const EDUCORA_PORTARIA_GESTAO = 9999909;
 }

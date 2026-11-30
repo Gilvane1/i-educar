@@ -272,3 +272,27 @@ Route::group([
     Route::post('/{uuid}/emitir', [$c, 'issue'])->whereUuid('uuid')->name('issue');
     Route::post('/{uuid}/acao', [$c, 'action'])->whereUuid('uuid')->name('action');
 });
+
+// Educora — Prontuário do aluno (a ficha faz a própria checagem de papel: escola, restrito ou professor da turma)
+Route::get('/educora/prontuario', [\App\Http\Controllers\Educora\ProntuarioController::class, 'index'])
+    ->middleware('can:view:' . Process::EDUCORA_PRONTUARIO)->name('educora.prontuario.index');
+Route::group(['prefix' => 'educora/prontuario/{person}', 'as' => 'educora.prontuario.', 'where' => ['person' => '[0-9]+']], function () {
+    $c = \App\Http\Controllers\Educora\ProntuarioController::class;
+    Route::get('/', [$c, 'show'])->name('show');
+    Route::post('/extrato', [$c, 'extract'])->name('extract');
+    Route::post('/acompanhamentos', [$c, 'addNote'])->name('notes');
+    Route::post('/acompanhamentos/{note}/concluir', [$c, 'concludeNote'])->whereNumber('note')->name('notes.conclude');
+    Route::get('/acompanhamentos/{note}/anexo', [$c, 'noteAttachment'])->whereNumber('note')->name('notes.attachment');
+});
+
+// Educora — Apuração de ocorrências (acesso restrito)
+Route::group(['prefix' => 'educora/apuracao', 'as' => 'educora.apuracao.', 'middleware' => 'can:view:' . Process::EDUCORA_APURACAO], function () {
+    $c = \App\Http\Controllers\Educora\ApuracaoController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::post('/', [$c, 'store'])->name('store');
+    Route::post('/configuracao', [$c, 'settings'])->name('settings');
+    Route::get('/{uuid}', [$c, 'show'])->whereUuid('uuid')->name('show');
+    Route::post('/{uuid}/acao', [$c, 'action'])->whereUuid('uuid')->name('action');
+    Route::get('/{uuid}/vista/{participant}', [$c, 'copy'])->whereUuid('uuid')->whereNumber('participant')->name('copy');
+    Route::get('/{uuid}/anexo/{record}', [$c, 'attachment'])->whereUuid('uuid')->whereNumber('record')->name('attachment');
+});

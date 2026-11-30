@@ -188,11 +188,17 @@ class SecretariaController extends Controller
 
     // ------------------------------------------------------------------ contracheque (2ª via da folha oficial)
 
+    /** Uma única regra para listar, importar e baixar contracheques de terceiros. */
+    private function canManagePayslips(Request $request, Context $ctx): bool
+    {
+        return $request->user()->can('modify', Process::EDUCORA_SECRETARIA_RESTRICTED) && $ctx->canManageNetwork;
+    }
+
     public function payslips(Request $request)
     {
         $this->page('Assistente de Secretaria — contracheques');
         $ctx = new Context($request->user());
-        $manage = $request->user()->can('modify', Process::EDUCORA_SECRETARIA_RESTRICTED) && $ctx->canManageNetwork;
+        $manage = $this->canManagePayslips($request, $ctx);
         $configured = DB::table('educora_payslips')->where('institution_id', $ctx->institutionId)->exists();
         $rows = DB::table('educora_payslips as p')->join('cadastro.pessoa as pe', 'pe.idpes', '=', 'p.person_id')
             ->where('p.institution_id', $ctx->institutionId)
@@ -205,7 +211,7 @@ class SecretariaController extends Controller
     public function uploadPayslip(Request $request)
     {
         $ctx = new Context($request->user());
-        abort_unless($request->user()->can('modify', Process::EDUCORA_SECRETARIA_RESTRICTED) && $ctx->canManageNetwork, 403);
+        abort_unless($this->canManagePayslips($request, $ctx), 403);
         $data = $request->validate([
             'servidor' => 'required|integer', 'competencia' => ['required', 'regex:/^\d{4}-\d{2}$/'],
             'fonte' => 'required|string|max:120', 'arquivo' => 'required|file|mimes:pdf|max:5120',
@@ -227,7 +233,7 @@ class SecretariaController extends Controller
     {
         $ctx = new Context($request->user());
         $row = DB::table('educora_payslips')->where('id', $id)->where('institution_id', $ctx->institutionId)->first();
-        $manage = $request->user()->can('view', Process::EDUCORA_SECRETARIA_RESTRICTED) && $ctx->canManageNetwork;
+        $manage = $this->canManagePayslips($request, $ctx);
         abort_unless($row && Documents::payslipVisible($row, (int) $request->user()->getKey(), $manage), 404);
 
         return response(Storage::disk('educora_private')->get($row->file_path))->header('Content-Type', 'application/pdf')
